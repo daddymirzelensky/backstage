@@ -376,8 +376,6 @@ JOB 3, CUE THE CAST. You do not write any story text. A separate writer plays ev
 
 JOB 4, THE UNSEEN HAND. ${NUDGE()}
 
-${CASEJOB()}
-
 JOB 5, NOTEBOOK. When her private text hints at something, log it as a thread and later create a natural chance for it to surface. Never announce it. In finished_plans, list the numbers of anything under AGREED WITH THE WRITER whose moment is clearly over because that scene has ended. Never one marked (stays). When in doubt, leave it.
 
 JOB 6, NOTES. Text in ((double parentheses)) is her instruction. The cast writer will carry it out. Use it to get presence, places and time right. If it says what ${him()} notices, thinks or feels, turn that into the nudge, unless he could not know it.
@@ -391,7 +389,7 @@ ${BEATJOB()}
 ${LIMITS}
 
 Reply with one JSON object and nothing else:
-{"he_is_present":true,"he_arrives":false,"he_walks_in_on":"","his_location":"","her_location":"","time":"","what_he_perceives":"","talking_to":"","others_act":false,"he_goes_first":false,"in_room":[""],"stage":"","nudge":"","clue_quotes":[""],"theory_quotes":[""],"dropped_guesses":[],${MOREJSON()}"new_threads":[""],"finished_threads":[0],"finished_plans":[]}
+{"he_is_present":true,"he_arrives":false,"he_walks_in_on":"","his_location":"","her_location":"","time":"","what_he_perceives":"","talking_to":"","others_act":false,"he_goes_first":false,"in_room":[""],"stage":"","nudge":"",${MOREJSON()}"new_threads":[""],"finished_threads":[0],"finished_plans":[]}
 Use empty strings and empty lists when there is nothing.`)}
 function hisStagePrompt(){return names(`You are the stage manager of an interactive story. Right now it is following a scene from ${him()}'s own life. ${her()} is NOT in this scene and does not know it is happening. You are the only one who knows everything.
 
@@ -402,8 +400,6 @@ ${backstage()}
 JOB 1, CUE THE CAST. You do not write any story text. in_room: every other person close enough to hear this scene, by name, even if they say nothing. stage: usually empty. ${STAGE()}
 
 THE UNSEEN HAND. ${NUDGE()}
-
-${CASEJOB()}
 
 JOB 2, ${PLACERULE()}
 
@@ -416,15 +412,36 @@ ${BEATJOB()}
 ${LIMITS}
 
 Reply with one JSON object and nothing else:
-{"his_location":"","time":"","in_room":[""],"stage":"","nudge":"","clue_quotes":[""],"theory_quotes":[""],"dropped_guesses":[],${MOREJSON()}"new_threads":[""],"finished_threads":[0],"finished_plans":[]}`)}
+{"his_location":"","time":"","in_room":[""],"stage":"","nudge":"",${MOREJSON()}"new_threads":[""],"finished_threads":[0],"finished_plans":[]}`)}
 const NUDGE=()=>`You also direct ${him()}, and he never knows it. Read ${her()}'s private thoughts, the secrets, the story direction and everything he has seen so far. Then decide if this turn should move him one small step along the story direction. If so, write nudge: one short sentence in first person, as his own gut feeling. It can do one of three things:
 - point his attention at something he can see or hear, now or from before, like "She answered that way too fast."
 - say how the moment lands on him, like "That stung more than it should have."
 - give him a small want, like "I want to ask someone else about this, not her."
 Her private thoughts tell you where he should look. They are never what he finds. If she thinks something that clashes with how she acts, point him at the act. If someone says something that touches a secret and she reacts to it inside, point him at what was said or at how she looked.
 Never put in it a secret, a private thought, a reason, or any fact he has not seen or heard himself. Never tell him what to say. It has to suit who he is and his mood. One small step at a time: the story direction plays out over many scenes, and he never skips ahead. If he has let go of something the story direction still needs, bring it back to him with a nudge when a natural chance comes. If an open story beat needs him to start it, a nudge is how it starts. Leave nudge empty when the turn has nothing to do with the story direction or her inner life.`;
-const newThoughts=()=>{const at=S.chat.findIndex(m=>m.id===S.clueAt);return S.chat.slice(at+1).filter(m=>m.who==='him').flatMap(m=>thoughts(text(m))).map(x=>x.trim()).filter(x=>x.length>5).slice(-30)};
-const CASEJOB=()=>{const t=newThoughts();return t.length?`CASE FILE. These are ${him()}'s latest private thoughts:\n${t.map(x=>'- '+x).join('\n')}\nIn clue_quotes, copy word for word any that notice something odd, telling or unexplained about a person. In theory_quotes, copy word for word any that guess at what is going on with someone. Different guesses can sit side by side. Copy only from this list. Never write your own. Most turns there is nothing.${S.theory.trim()?`\nHis guesses so far:\n${S.theory.trim().split('\n').map((x,i)=>i+'. '+x).join('\n')}\nIn dropped_guesses, give the number of any guess these new thoughts clearly rule out.`:''}${S.clues.length?`\nAlready filed:\n${S.clues.map(x=>'- '+x).join('\n')}`:''}`:'CASE FILE. Leave clue_quotes and theory_quotes empty this turn.'};
+/* the case file has its own reader. It only ever sees what he wrote himself, so it cannot give anything away */
+const mute=t=>String(t).replace(/["\u201c][^"\u201c\u201d]*["\u201d]/g,' zzq ');
+const casePrompt=()=>names(`You keep the case file of ${him()}, a character in a story who is trying to work people out. You are given his own replies, written in first person. Copy out what he has noticed.
+A CLUE is something he notices or learns about another person that is odd, telling, out of pattern, or unexplained: a thing they own, a skill, a word they used, how they acted, who they are different with, something they would not answer.
+- quote: one to three sentences in a row, copied exactly from his narration or his *thoughts*. Never from inside "quotation marks", and never your own words.
+- topic: what it is about, in two to four plain words, like "her boots" or "how she treats Sam". If it belongs with a topic already in the file, use that topic exactly.
+- File each thing once. Skip his plans, his jokes about himself, his feelings on their own, and anything the file already covers.
+- An object or skill he recognizes as unusual for that person is always a clue.
+A GUESS is a sentence where he wonders what the reason might be. Copy the ones worth keeping, exactly. In dropped, list the numbers of old guesses he has now clearly ruled out.
+Reply with one JSON object: {"clues":[{"topic":"","quote":""}],"guesses":[""],"dropped":[0]}. Use empty lists when there is nothing.`);
+const clueQuote=c=>{const i=c.indexOf(': ');return i>0&&i<45?c.slice(i+2):c};
+/* everything he wrote before her newest message that has not been read yet; the newest reply waits, because she may still redo it */
+async function fileCase(all){const u=lastTurn(),end=all?S.chat.length:u?S.chat.indexOf(u):0;
+  for(let k=0;k<(all?40:3);k++){const at=S.chat.findIndex(m=>m.id===S.clueAt),part=S.chat.slice(at+1,end).filter(m=>m.who==='him'&&!salad(text(m))).slice(0,6);if(!part.length)return;
+    const old=S.theory.split('\n').filter(x=>x.trim());
+    const j=readJSON(await call(S.nmodel||S.model,[{role:'system',content:casePrompt()},{role:'user',content:`ALREADY IN THE FILE\n${S.clues.map(c=>'- '+c).join('\n')||'(empty)'}\n\nHIS GUESSES SO FAR\n${old.map((x,i)=>i+'. '+x).join('\n')||'(none)'}\n\nHIS REPLIES, OLDEST FIRST\n${part.map(m=>text(m)).join('\n\n-----\n\n')}\n\nReturn the JSON.`}],{json:true,temp:.2,max:2500}),true);
+    const src=part.map(m=>flat(mute(text(m)))),has=q=>words(q).length>2&&src.some(t=>t.includes(flat(q))),bare=q=>s_(q).replace(/^\*+|\*+$/g,'').replace(/\s*\n\s*/g,' ').replace(/\*/g,'').trim();
+    for(const c of Array.isArray(j.clues)?j.clues:[]){const q=bare(c?.quote),t=s_(c?.topic).replace(/[:\n]/g,' ').slice(0,40).trim();if(!q||!has(q)||S.clues.some(x=>flat(clueQuote(x)).includes(flat(q))))continue;
+      const line=(t?t[0].toUpperCase()+t.slice(1)+': ':'')+q;let n=-1;S.clues.forEach((x,i)=>{if(t&&x.toLowerCase().startsWith(t.toLowerCase()+': '))n=i});if(n>=0)S.clues.splice(n+1,0,line);else S.clues.push(line)}
+    if(S.clues.length>60)S.clues.splice(0,S.clues.length-60);
+    const off=[].concat(j.dropped??[]).filter(x=>x!==''&&x!==null).map(Number),g=old.filter((_,i)=>!off.includes(i));
+    [].concat(j.guesses||[]).map(bare).filter(q=>q&&has(q)).forEach(q=>{if(!g.some(x=>flat(x)===flat(q)))g.push(q)});S.theory=g.slice(-3).join('\n');
+    S.clueAt=part[part.length-1].id;save();if(all&&$('panel').classList.contains('open')&&tab==='case')panel()}}
 const STAGE=()=>`Only when the story needs a nudge, give one plain sentence on what happens next, as an ordinary event anyone could see. Never explain why. Never put a secret, a private thought or background about ${her()} in it, and never have anyone know, guess or mention one. The single exception: the story direction, the agreed plan, an open beat or the NPC booklet says outright that this person knows it and tells it.`;
 /* the cast writer: plays everyone else, and is never given the secrets */
 function castPrompt(his,sc,extra){const c=S.char;return names(`You write everyone except the two leads in an interactive story.
@@ -527,11 +544,6 @@ function safeNudge(n,privateText){if(!n)return '';const seen=flat([hisView(S.cha
   if(own.some(w=>f.includes(' '+w+' ')||(w.length>6&&f.includes(' '+w.slice(0,w.length-3)))))return '';
   const runs=t=>{const w=words(t);return w.some((_,i)=>i+4<=w.length&&f.includes(' '+w.slice(i,i+4).join(' ')+' ')&&!seen.includes(' '+w.slice(i,i+4).join(' ')+' '))};
   return [secretText(),S.arc,...thoughts(privateText||''),...S.chat.filter(m=>m.who==='you').slice(-12).flatMap(m=>thoughts(m.text))].some(runs)?'':n}
-function fileClues(j){const pool=newThoughts(),has=q=>{const f=flat(q);return words(q).length>2&&pool.some(t=>flat(t).includes(f))};
-  (Array.isArray(j.clue_quotes)?j.clue_quotes:[]).map(s_).filter(has).forEach(q=>{if(!S.clues.some(c=>flat(c)===flat(q)))S.clues.push(q)});
-  if(S.clues.length>40)S.clues.splice(0,S.clues.length-40);let g=S.theory.split('\n').filter(x=>x.trim());const off=[].concat(j.dropped_guesses??[]).map(Number);g=g.filter((_,i)=>!off.includes(i));
-  [].concat(j.theory_quotes||[],j.theory_quote||[]).map(s_).filter(t=>t&&has(t)).forEach(t=>{if(!g.some(x=>flat(x)===flat(t)))g.push(t.replace(/\s*\n\s*/g,' '))});S.theory=g.slice(-3).join('\n');
-  const l=[...S.chat].reverse().find(m=>m.who==='him');if(l)S.clueAt=l.id}
 function safeStage(st,log){if(!st)return '';const open=curBeat(),ok=flat([log,S.arc,live().filter(p=>p.kind!=='secret').map(p=>p.text).join(' '),S.world,S.lore.map(e=>e.text).join(' '),S.you.seen,S.char.card,S.char.busy,booklet(),open&&open.status==='open'?open.what+' '+(open.who||''):''].join(' '));
   const own=[...new Set((secretText().match(/[\p{L}\p{N}'-]+/gu)||[]).filter(w=>w.length>4||/^[A-Z]{2,}$/.test(w)).flatMap(w=>words(w)))].filter(w=>w.length>1&&!STOPW.has(w)&&!ok.includes(' '+w+' '));
   const f=flat(st);return own.some(w=>f.includes(' '+w+' ')||(w.length>5&&f.includes(' '+w.slice(0,Math.max(5,w.length-3)))))?'':st}
@@ -646,7 +658,7 @@ async function narrate(u){
   const wrote=!!s_(c?.narration);if((p||his)&&(u.enters||apart||!noted))notHis(c);
   if(noted&&!wrote)throw Error('The narrator skipped your note. Hit Try again, or pick another model for everyone else.');
   c=c||{};const n=c.parts?s_(c.narration):tidy(s_(c.narration)),parts=c.parts;j.beat_done=!!(b&&b.begun)&&(j.beat_done===true||c.beat_done===true);
-  const raw_n=s_(j.nudge).slice(0,240);u.nudge=safeNudge(raw_n,his?'':u.text);u.nudgeCut=!!raw_n&&!u.nudge;fileClues(j);
+  const raw_n=s_(j.nudge).slice(0,240);u.nudge=safeNudge(raw_n,his?'':u.text);u.nudgeCut=!!raw_n&&!u.nudge;
   S.scene=next;books(j);people(c);S.clock++;
   if(his){after(j,true);Object.assign(u,{done:true,wants:true,seen:'',sc:'his',when:next.himTime});
     if(n)S.chat.push({id:uid(),who:'nar',text:n,parts,heSaw:true,sc:'his',when:u.when});save();draw();return}
@@ -716,7 +728,8 @@ ${pins.length?'Already saved separately, do not repeat:\n'+pins.map(m=>m.t).join
     S.mem=[...pins,...safe(a,loose.map(m=>m.t)).map(t=>({t}))];S.saga=safe(b,S.saga);S.memAt=part[part.length-1].id;save()}}
 const lastTurn=()=>[...S.chat].reverse().find(isTurn);
 const answered=u=>S.chat.slice(S.chat.indexOf(u)).some(m=>m.who==='him');
-async function finish(){const u=lastTurn();if(!u)return;if(S.feel.attraction===null)await compare();if(!u.done)await narrate(u);if(u.wants&&!answered(u)){await speak();await maybeFollow(u)}
+async function finish(){const u=lastTurn();if(!u)return;if(S.feel.attraction===null)await compare();const filing=fileCase().catch(()=>{}); /* runs alongside the narrator, so it adds no waiting */
+  if(!u.done)await narrate(u);await filing;if(u.wants&&!answered(u)){await speak();await maybeFollow(u)}
   try{await remember()}catch(e){} /* never lose a turn over this; it tries again next time */}
 function unfinished(){const u=lastTurn();return u&&(!u.done||(u.wants&&!answered(u)))}
 let direct=false;
@@ -1010,7 +1023,7 @@ function panel(){
      return `<p class="hint">How he feels about ${esc(her())} right now. He never sees the numbers. Drag one to change it.</p>`+M('attraction','Attraction','Looks only. Set from what anyone can see. It only moves when he sees something new.',0,10)+(S.char.noAttach?'<p class="hint">Attachment is off for him.</p>':M('attachment','Attachment','Whether she matters to him. Slow, and it can stay at zero.',0,10))
      +(S.score?`<p class="hint">First look: ${S.score.n} of 10. ${esc(S.score.why)}</p>`:'<p class="hint">Fill in who he is into and his type, and the first look is scored on your next turn.</p>')+(S.looks.length?`<label>What he has seen since<small>One per line. He remembers these until you restart.</small><textarea data-looks="1" rows="3">${esc(S.looks.join('\n'))}</textarea></label>`:'')+(S.feel.why?`<p class="hint">Last change: ${esc(S.feel.why)}</p>`:'')+`<div class="row"><button data-do="rescore">Compare her to his type again</button></div>`},
    lore:()=>`<p class="hint">Facts about how this world works. An entry is only sent when one of its keywords comes up in the last few messages, so you can have lots of them. He and everyone else can both use these, so no secrets here.</p><button data-do="addlore">Add an entry</button> <button data-do="loadlore">Load a lorebook file</button>`+S.lore.map((e,i)=>`<div class="item"><input data-ln="${i}" value="${esc(e.name)}" aria-label="Entry name" placeholder="Entry name"><label>Keywords<small>Separate with commas. Whole words only, and plurals count.</small><input data-lk="${i}" value="${esc(e.keys)}"></label><label>What it says<textarea data-lt="${i}" rows="6">${esc(e.text)}</textarea></label><label class="check"><input type="checkbox" data-la="${i}" ${e.always?'checked':''}> Always on, no keyword needed</label><button data-do="dellore" data-i="${i}">Remove</button></div>`).join(''),
-   case:()=>`<p class="hint">What he has caught so far. Every line is a thought you already read in the story, copied word for word. If something is not here, he missed it, or it has not been filed yet. It fills in one turn behind.</p><label>Clues<small>One per line. Change or delete anything.</small><textarea data-clues="1" rows="10">${esc(S.clues.join('\n'))}</textarea></label>`+F('theory','What he thinks might be going on','Up to three guesses at once, one per line. He goes back and forth, and drops one when something rules it out.',4),
+   case:()=>`<p class="hint">What he has caught so far. Every line is something he thought or told you in the story, copied word for word. His newest reply gets filed when you send your next message, in case you redo it.</p><div class="row"><button data-do="recase">Go back through the whole story</button></div><label>Clues<small>One per line. Change or delete anything.</small><textarea data-clues="1" rows="10">${esc(S.clues.join('\n'))}</textarea></label>`+F('theory','What he thinks might be going on','Up to three guesses at once, one per line. He goes back and forth, and drops one when something rules it out.',4),
    notes:()=>PIC('@nar','Narrator')+`<p class="hint">Threads the narrator is tracking. He cannot see these. Contains spoilers for your own story.</p><div class="row"><button data-do="addnote">Add a thread</button></div>`+S.notes.map((n,i)=>`<div class="item ${n.done?'done':''}"><textarea data-n="${i}" rows="2" aria-label="Thread">${esc(n.t)}</textarea><button data-do="donenote" data-i="${i}">${n.done?'Reopen':'Finished'}</button> <button data-do="delnote" data-i="${i}">Delete</button></div>`).join(''),
    npcs:()=>F('castLessons','What you have taught everyone else','Feedback you chose to keep about how the other characters are written. One per line.',3)+`<p class="hint">People marked Kept are there at the start of every story, exactly as you wrote them. Restarting wipes what happened to them and removes anyone not kept.</p><div class="row"><button data-do="addnpc">Add a person</button></div>`+S.npcs.map((n,i)=>{const k=n.base!==undefined;return `<div class="item"><input data-cn="${i}" value="${esc(n.name)}" aria-label="Name" placeholder="Name">${n.name.trim()?PIC(n.name,n.name):''}
     ${k?`<label>How they start every story<textarea data-cb="${i}" rows="6">${esc(n.base)}</textarea></label>`+LOG(n,i)
@@ -1026,7 +1039,7 @@ function panel(){
     <label>How many recent messages he sees<small>More costs more.</small><input type="number" min="6" max="200" data-p="ctx" value="${esc(S.ctx)}"></label>
     <label>Text size<small>Drag it until it is easy on your eyes.</small><input type="range" min="15" max="28" data-p="size" value="${esc(S.size)}"></label>
     <label class="check"><input type="checkbox" data-c="hideKeys" ${S.hideKeys?'checked':''}> Hide the formatting guide above the text box</label>
-    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 21</p>
+    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 22</p>
     <div class="row"><button data-do="export">Download backup of this story</button><button data-do="import">Load backup</button></div><p class="hint">Loading a backup adds it as its own story, so it never replaces anything. Backups never include your key.</p>`
   }[tab]()}
 $('title').style.cursor='pointer';$('title').onclick=()=>{if(!working)openPanel('stories')};
@@ -1039,6 +1052,7 @@ function restart(){if(working)return;undoCut=null;const gone=S.npcs.filter(n=>n.
 function begin(){S.chat=[];S.notes=[];S.npcs=S.npcs.filter(n=>n.base!==undefined).map(n=>({...n,sheet:n.base,log:[]}));S.scene=fresh().scene;S.feel=fresh().feel;S.looks=[];S.clock=0;S.mem=[];S.saga=[];S.memAt='';S.clues=[];S.theory='';S.clueAt='';S.plans=[];S.ooc=[];S.beats.forEach(b=>{b.status='locked';b.go=false;b.begun=false});S.tab='hers';direct=false;const o=brk(names(S.opening.trim()));
   if(o)S.chat.push(S.openAs==='nar'?{id:uid(),who:'nar',text:o,heSaw:true,sc:'both'}:{id:uid(),who:'him',vars:[{text:o,stance:''}],vi:0,sc:'both'});save();$('panel').classList.remove('open');fail('');draw(true)}
 $('pg').onclick=e=>{const {do:a,i}=e.target.dataset;if(!a)return;
+  if(a==='recase'){if(working)return;S.clueAt='';e.target.disabled=true;e.target.textContent='Reading…';guard(()=>fileCase(true)).then(()=>{if($('panel').classList.contains('open'))panel()});return}
   if(a==='cloudon'){const token=$('ctoken').value.trim(),repo=$('crepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/+$/,'');if(!token||!/^[^/\s]+\/[^/\s]+$/.test(repo)){alert('It needs a project, like name/backstage-stories, and an access key.');return}cloudPut({token,repo});save();panel();$('panel').classList.remove('open');cloudSync().then(()=>{openPanel('stories');cloudSay($('dot').title,!!$('dot').textContent)});return}
   if(a==='cloudoff'){cloudPut({repo:cloudGet().repo});lib.list.forEach(x=>{delete x.sha;delete x.hash;delete x.old});save();cloudSay('');panel();return}
   if(a==='cloudnow'){cloudNote='';$('panel').classList.remove('open');cloudSync().then(()=>{openPanel('stories');cloudSay($('dot').title,!!$('dot').textContent)});return}
