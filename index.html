@@ -78,6 +78,7 @@ label textarea{resize:vertical}
 .tr{text-decoration:underline dotted;text-underline-offset:5px;cursor:pointer}
 .trnote{display:block;font:500 14px/1.5 Nunito,sans-serif;color:var(--soft);background:var(--raise);border-radius:12px;padding:8px 12px;margin:8px 0;max-width:420px}
 .trnote b{display:block;color:var(--ink)}.trnote i,.trnote span{display:block}
+.hd .x{margin-left:auto;background:none;color:var(--soft);font:700 13px Nunito,sans-serif;padding:6px 8px}.hd .x:hover{color:var(--pink)}
 .hearing{color:var(--soft);border-color:var(--pink)}
 .fbform,.fbs{font:500 14px/1.5 Nunito,sans-serif;margin-top:10px}.fbform{background:var(--card);border-radius:14px;padding:12px}.fbform label{margin-bottom:8px}.fbform textarea{font-size:16px;margin-bottom:8px}.fbform .row{margin:0}
 .fbs{border-top:1px solid var(--line);padding-top:8px;color:var(--soft)}.fbs b{font-size:12px}
@@ -142,7 +143,7 @@ Thoughts carry what he does not say out loud. Never give the same information in
 Yes-and the scene. Move something forward in every reply.
 Trust his own read of things. When something is odd, get curious about it.`;
 const OLDFMT='Put actions and inner thoughts between asterisks. Put spoken words in quotation marks. Leave a blank line between paragraphs.\n';
-const fresh=()=>({v:8,spell:'',lessons:'',castLessons:'',plans:[],ooc:[],talk:2,lore:[],cmodel:'',bmodel:'',pics:{},clues:[],theory:'',clueAt:'',title:'',arc:'',mem:[],saga:[],memAt:'',size:18,hideKeys:false,openAs:'him',tab:'hers',key:'',model:'',nmodel:'',temp:1,ctx:40,spent:0,
+const fresh=()=>({v:8,spell:'',moved:{},lessons:'',castLessons:'',plans:[],ooc:[],talk:2,lore:[],cmodel:'',bmodel:'',pics:{},clues:[],theory:'',clueAt:'',title:'',arc:'',mem:[],saga:[],memAt:'',size:18,hideKeys:false,openAs:'him',tab:'hers',key:'',model:'',nmodel:'',temp:1,ctx:40,spent:0,
  char:{name:'',card:'',ideals:'',bonds:'',flaws:'',busy:'',knows:'',into:'',type:'',nick:'',others:true,notice:true,noAttach:false,pro:'he/him',react:REACT,rules:RULES,banned:BANNED},
  you:{name:'',pro:'she/her',seen:''},feel:{attraction:null,liking:0,attachment:0,why:''},looks:[],score:null,beats:[],clock:0,world:'',secret:'',opening:'',chat:[],notes:[],npcs:[],scene:{present:true,him:'',her:'',himTime:'',herTime:'',room:''}});
 /* a first name and a full name are one person */
@@ -425,7 +426,7 @@ const casePrompt=()=>names(`You keep the case file of ${him()}, a character in a
 Read like a detective. For every line ask: would this help somebody work out who this person really is, what they are hiding, or why they act the way they do? If not, leave it out. How somebody looks, ordinary politeness, his own plans, his feelings by themselves and his jokes about himself are not clues.
 WHAT COUNTS: something they own that does not fit their job, a skill nobody mentioned, a language or a word they should not know, something they refused to answer, a reaction that was too quick or too strong, who they are warm with and who they are not, what somebody else told him about them.
 For each clue give:
-- topic: the subject in two to four plain words, like "Her watch" or "Around Sam". Give every separate subject its own topic. If the file already has a topic for exactly this subject, use the same words.
+- topic: the subject in two to four plain words, always with the person's name, like "Sam's watch" or "Sam around Lee". ${her()} is called ${her()} in the file, even in replies from before he knew the name. Never use a job or a description as a name. Every object, skill, habit and reaction gets its own topic: there is never one topic for a whole person. If the file already has a topic for exactly this subject, use the same words.
 - fact: what he found out, as one short plain sentence. Only what his replies say, with no conclusion he did not reach himself.
 - quote: the line that shows it best, copied exactly from his narration or his *thoughts*, one or two sentences in a row. Never from inside "quotation marks". It has to be about this topic.
 File each thing once, and only add to a topic when there is something new. Something he keeps coming back to is important, so make sure it is in the file.
@@ -462,7 +463,7 @@ ${S.castLessons.trim()}
 
 `:''}PLAY THEM AS PEOPLE. Their sheet is who they are. Every line should sound like that one person and nobody else in the room.
 - They have their own mood, plans, opinions and history with each other. They interrupt, tease, disagree, get bored, misunderstand, change the subject, and talk to each other as well as to ${his?him():her()}.
-- They react to the exact thing that was just said. They do not all agree, all smile, or take turns being impressed. AT MOST ${+S.talk||2} of them speak out loud in one turn${his?'':`, or ${(+S.talk||2)+1} if ${her()} is talking to the whole group`}. Everyone else is still there: put them in one short line of description with an empty who, like laughter, a look or somebody still eating.${(l=>l.length?` ${l.join(' and ')} spoke last time, so let somebody else take this one, unless they are the one being spoken to or are in the middle of something.`:'')(lastTalkers())}
+- They react to the exact thing that was just said. They do not all agree, all smile, or take turns being impressed. AT MOST ${+S.talk||2} of them speak out loud in one turn, even if more are addressed or named in a note. Everyone else is still there: put them in one short line of description with an empty who, like laughter, a look or somebody still eating.${(l=>l.length?` ${l.join(' and ')} spoke last time, so let somebody else take this one, unless they are the one being spoken to or are in the middle of something.`:'')(lastTalkers())}
 - They have reactions of their own to how people treat each other, when they would really notice. When they would not, they miss it.
 - No stock banter lines, such as "for the record".
 - Never flatten someone into a helper who asks ${his?'him':'her'} questions.
@@ -478,7 +479,7 @@ WHO KNOWS WHAT. This matters more than a good line.
 - Never invent proof, a rumor, a file, a patch on a bag or an earlier conversation to explain how someone knows something.
 - Plain text in ${her()}'s messages sometimes explains a reason or a feeling. Nobody can see those. They get only words and visible actions.
 
-WRITE narration: what these people say and do now, with real dialogue. Each person gets one turn, one or two short lines, and then they are done. Plain description is one short sentence or none. Two or three pieces in total. A time skip or a brand new place gets more. With a director's note, only the people it names talk, unless it asks for everybody. The lead who answers does most of the telling, so leave him the moment. ${prose()} Stop where ${him()} or ${her()} would respond.
+WRITE narration: what these people say and do now, with real dialogue. Each person gets one turn, one or two short lines, and then they are done. Plain description is one short sentence or none. Two or three pieces in total. A time skip or a brand new place gets more. With a director's note, the people it names go first, and the limit on how many talk still holds: anyone else it names is shown without lines. The lead who answers does most of the telling, so leave him the moment. ${prose()} Stop where ${him()} or ${her()} would respond.
 
 ${NOTERULE}
 
@@ -583,7 +584,8 @@ function askedBy(t){const room=S.scene.room.split(',').map(x=>x.trim()).filter(B
   return out.slice(-2)}
 async function follow(u){
   const i=S.chat.indexOf(u),h=[...S.chat].reverse().find(m=>m.who==='him');if(!h||S.chat.indexOf(h)<i||S.chat.slice(i).some(m=>m.after)||u.sc==='hers')return;
-  const ask=askedBy(text(h));if(!ask.length&&!u.later)return;$('busy').textContent='Everyone else is answering…';const his=u.sc==='his',stage=typeof u.later==='string'?u.later:'';
+  const spoke=[...new Set(S.chat.slice(i).filter(m=>m.who==='nar').flatMap(m=>m.parts||guess(m.text)).filter(p=>p.w&&talks(p)).map(p=>p.w))],room=Math.max(1,+S.talk||2)-spoke.length;let left=room;
+  const ask=askedBy(text(h)).filter(n=>spoke.some(w=>sameName(w,n))||left-->0);if(!ask.length&&(!u.later||room<1))return;$('busy').textContent='Everyone else is answering…';const his=u.sc==='his',stage=typeof u.later==='string'?u.later:'';
   const where=`${S.scene.room?`Also here, and hearing everything: ${S.scene.room}. `:''}${his?him()+' is':him()+' and '+her()+' are together'} at: ${S.scene.him||'place not set'}. Time: ${S.scene.himTime||'not set'}.`;
   const c=await castWrites(u,his,where,stage,false,'',ask.join(' and '),!!ask.length,`WHAT YOU WRITE NOW. ${him()} has just answered, at the end of STORY SO FAR. ${ask.length?`He asked ${ask.join(' and ')} something, and only they answer, in one short line each.`:'One of the others may react to what was just said, in one short line. If nobody would, leave lines empty.'} Do not repeat anything that was already said. Do not answer for ${her()}${his?'':', and leave room for what she says next'}.`);
   if(!c)return;notHis(c);const n=c.parts?s_(c.narration):tidy(s_(c.narration));people(c);if(n)S.chat.push({id:uid(),who:'nar',text:n,parts:c.parts,heSaw:true,sc:u.sc,when:u.when,after:true});save();draw()}
@@ -605,14 +607,13 @@ async function castWrites(u,his,sc,stage,noted,pub,to,must,after){
     if(!n){if(!must)return j;fix("You left narration empty last time. It is required: show these people, and anything the director's note describes, happening in the story.");continue}
     if(k<2&&to&&!/["\u201c]/.test(n)){spare=j;fix(`Last time ${to} did not answer. They must answer out loud, with dialogue.`);continue}
     if(k<2&&!noted&&(spokeForHim(n)||spokeForHer(n))){spare=j;fix(`Last time you wrote dialogue for ${him()} or ${her()}. You may not. Write only the other people, and stop where the leads would answer.`);continue}
-    const cap=after?Math.max(1,to?to.split(' and ').length:1):Math.max(1,+S.talk||2)+(to.split(' and ').length>=3?1:0);
+    const cap=after?Math.max(1,to?to.split(' and ').length:1):Math.max(1,+S.talk||2);
     if(!noted){const p=j.parts||guess(tidy(n)),count=new Set(p.filter(x=>x.w&&talks(x)).map(x=>x.w)).size;
       if(count>cap&&k===0&&!after){spare=j;fix(`Too many people talked last time. At most ${cap} speak out loud. The rest are one short line of description.`);continue}
       return once(crowd(j,to,cap))}
-    /* a note lets in the people it names, and lifts the limit only when it asks for everybody */
-    if(/\b(?:every(?:one|body)|all of (?:them|us)|the whole|they all|the (?:kids|members|guys|boys|group|others|crowd|crew))\b/i.test(notes))return j;
+    /* the limit always holds; people the note names go first */
     const nf=flat(notes),named=[...new Set((j.parts||guess(tidy(n))).filter(x=>x.w&&talks(x)).map(x=>x.w))].filter(w=>{const l=akas().find(([m,a])=>[m,...a].some(x=>sameName(x,w)));return to.split(' and ').some(t=>t&&sameName(t,w))||[w,...w.split(/\s+/).filter(x=>x.length>2),...(l?[l[0],...l[1]]:[])].some(x=>nf.includes(flat(x)))});
-    return crowd(j,named.join(' and '),Math.max(named.length,cap))}
+    return crowd(j,named.join(' and '),cap)}
   return spare&&!noted?crowd(spare,to,Math.max(1,+S.talk||2)):spare}
 async function askStage(u){
   const his=u.who==='cut';$('busy').textContent=his?'Setting up his scene…':'The narrator is reading…';
@@ -751,7 +752,7 @@ function send(){if(mic){micStop();return}if(working){ctl.abort();return}
 function followHim(){if(!ready())return;const b=snap(),t=$('box').value.trim();S.scene.present=false;S.tab='his';turn({who:'cut',text:t,sc:'his'},b)}
 function together(){if(!ready())return;turn({who:'you',sc:'both',text:TOGETHER(),join:true,auto:true})}
 function rewind(u){S.chat.splice(S.chat.indexOf(u));restore(u.snap)}
-function restore(snap){if(!snap)return;const mine=S.npcs.filter(n=>n.base!==undefined);const {beatWas,plansOver,...back}=clone(snap),added=S.mem.filter(m=>m.you);Object.assign(S,back);if(plansOver)S.plans.forEach(p=>p.done=plansOver.includes(p.id));S.mem.push(...added.filter(m=>!S.mem.some(x=>x.t===m.t)));
+function restore(snap){if(!snap)return;const mine=S.npcs.filter(n=>n.base!==undefined);const {beatWas,plansOver,...back}=clone(snap),added=S.mem.filter(m=>m.you);Object.assign(S,back);for(let k=0;k<50&&S.moved?.[S.clueAt];k++)S.clueAt=S.moved[S.clueAt][0];for(let k=0;k<50&&S.moved?.[S.memAt];k++)S.memAt=S.moved[S.memAt][1];if(plansOver)S.plans.forEach(p=>p.done=plansOver.includes(p.id));S.mem.push(...added.filter(m=>!S.mem.some(x=>x.t===m.t)));
   (beatWas||[]).forEach(([id,st,go])=>{const b=S.beats.find(b=>b.id===id);if(b){b.status=st;b.go=go}});
   /* undo rolls back the story, never the people she wrote */
   S.npcs=S.npcs.filter(n=>n.base===undefined&&!mine.some(m=>m.name.toLowerCase()===n.name.toLowerCase()));
@@ -939,9 +940,9 @@ const HUES=[340,285,255,210,320,190,20,160];
 const picFor=w=>{if(S.pics[w])return S.pics[w];if(w[0]==='@')return '';const k=Object.keys(S.pics).find(k=>k[0]!=='@'&&sameName(k,w));return k?S.pics[k]:''};
 function face(w,name){const p=picFor(w);if(p)return `<img class="av" src="${esc(p)}" alt="">`;let h=0;for(const c of name)h=(h*31+c.codePointAt(0))>>>0;
   return `<span class="av" aria-hidden="true" style="background:hsl(${HUES[h%HUES.length]} 28% 42%)">${esc([...(name.match(/[\p{L}\p{N}]/u)||['?'])][0].toUpperCase())}</span>`}
-const head=(w,name)=>`<div class="hd">${face(w,name)}<span>${esc(name)}</span></div>`;
+const head=(w,name,x='')=>`<div class="hd">${face(w,name)}<span>${esc(name)}</span>${x}</div>`;
 const shortName=()=>S.char.nick.trim()||[...him().matchAll(/["\u201c]([^"\u201c\u201d]+)["\u201d]/g)].map(m=>m[1])[0]||him();
-function bubbles(m){return groups(m).map(p=>{const full=p.w&&real(p.w);return `<div class="bub ${p.w?'npc':'plain'}">${p.w?head(full,full):head('@nar','Narrator')}${fmt(p.t)}</div>`}).join('')}
+function bubbles(m){return ((all)=>all.map((p,k)=>{const x=all.length>1&&!working?`<button class="x" data-a="delg" data-g="${k}">Delete</button>`:'',full=p.w&&real(p.w);return `<div class="bub ${p.w?'npc':'plain'}">${p.w?head(full,full,x):head('@nar','Narrator',x)}${fmt(p.t)}</div>`}).join(''))(groups(m))}
 const NOTEX=/\(\(([\s\S]*?)(?:\)\)|$)/g;
 const under=(m,alone)=>{const n=m.who==='cut'?[m.text]:[...m.text.matchAll(NOTEX)].map(x=>x[1].trim());return n.filter(Boolean).length?`<div class="undernote${alone?' alone':''}"><b>Note to narrator</b>${esc(n.filter(Boolean).join('\n'))}</div>`:''};
 const herBody=m=>m.old?fmt(m.text,true):fmt(m.text.replace(NOTEX,'').replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim())+under(m);
@@ -950,11 +951,22 @@ const groups=m=>{const g=[];for(const p of m.parts||guess(text(m))){const l=g[g.
 /* g is one speaker's box inside a narrator message; without it the whole message is edited */
 function startEdit(m,g){const art=$('list').querySelector(`[data-id="${m.id}"]`);if(!art||working||(m.auto&&isNote(m)))return;const el=g===undefined?art.querySelector('.body'):art.querySelectorAll('.bub')[g];if(!el||el.querySelector('textarea'))return;
   const all=g===undefined?null:groups(m),was=all?all[g].t:text(m),ta=document.createElement('textarea');ta.value=was;ta.rows=Math.min(18,Math.ceil(was.length/50)+3);
-  const ok=document.createElement('button');ok.className='main';ok.textContent='Save edit';ok.onclick=()=>{const v=ta.value.trim();if(!v)return;
+  const ok=document.createElement('button');ok.className='main';ok.textContent='Save edit';ok.onclick=()=>{const v=ta.value.trim();if(!v){remove(m,g);return}
     if(all){all[g].t=v;m.parts=all;m.text=all.map(p=>p.t).join('\n\n')}
     else if(m.vars)m.vars[m.vi].text=v;
     else{if(m.who==='you'&&m.done&&publicText(v)!==publicText(m.text))m.edited=true;m.text=isTurn(m)?brk(v):v;delete m.parts}save();draw()};
   const no=document.createElement('button');no.textContent='Cancel';no.style.marginLeft='8px';no.onclick=()=>draw();window.getSelection()?.removeAllRanges();el.replaceChildren(ta,ok,no);ta.focus()}
+/* takes out one box, or one person's part of it, and leaves everything around it alone */
+function remove(m,g){if(working)return;const keep=keepAll(),i=S.chat.indexOf(m);if(i<0)return;
+  if(g!==undefined){const all=groups(m).filter((_,k)=>k!==g);if(all.length){m.parts=all;m.text=all.map(p=>p.t).join('\n\n');undoCut=keep;fail('');save();draw();return}}
+  const before=S.chat.slice(0,i),prevHim=[...before].reverse().find(x=>x.who==='him');
+  /* bookmarks that sat on this message move back one, so nothing gets read twice */
+  S.moved={...S.moved,[m.id]:[prevHim?.id||'',before[before.length-1]?.id||'']};
+  if(S.clueAt===m.id)S.clueAt=prevHim?.id||'';if(S.memAt===m.id)S.memAt=before[before.length-1]?.id||'';
+  if(m.who==='him'){const src=m.vars.map(v=>flat(mute(v.text)));S.clues=S.clues.filter(c=>!src.some(t=>t.includes(flat(clueQuote(c)))));S.theory=S.theory.split('\n').filter(x=>x.trim()&&!src.some(t=>t.includes(flat(x)))).join('\n')}
+  S.chat.splice(i,1);const u=[...S.chat.slice(0,i)].reverse().find(isTurn);
+  if(m.who==='him'&&u&&u===lastTurn()&&!answered(u))u.wants=false; /* she took his answer out, so the turn is over */
+  undoCut=keep;fail('');save();draw()}
 function askFeedback(m){const art=$('list').querySelector(`[data-id="${m.id}"]`);if($('fbbox')){$('fbbox').focus();return}const d=document.createElement('div');d.className='fbform';
   d.innerHTML=`<label for="fbbox">What should be different?</label><textarea id="fbbox" rows="3" placeholder="He is too polite. He would tease Han about it."></textarea><div class="row"><button class="main" data-fb="go">Fix it</button><button class="mic" data-mic="fbbox">${$('bar').querySelector('.mic').innerHTML}</button><button data-fb="no">Cancel</button></div>`;
   d.onclick=e=>{const a=e.target.dataset.fb;if(a==='no'){if(mic)micStop(true);draw()}if(a==='go'){if(mic){micStop();return}const t=$('fbbox').value.trim();if(!t||working)return;const h=fbHome();(h.fb=h.fb||[]).push({id:uid(),who:m.who,text:t,bad:text(m)});save();if(m.who==='nar'){if(m.after)redoAfter(m);else redoNar()}else guard(()=>sayAgain(m))}};
@@ -973,13 +985,13 @@ function draw(force){const pin=force||near();const u=lastTurn(),L=$('list');let 
   L.innerHTML=S.chat.map((m,i)=>{const last=i===S.chat.length-1,lastHim=m.who==='him'&&S.chat.slice(i+1).every(x=>x.after),b=(a,t)=>`<button data-a="${a}">${t}</button>`;let t='',x='',line='';
     const sc=m.sc||'both';if(sc!==prev){line=`<div class="cutline ${sc}">${esc({both:'Together',his:'His scene',hers:'Your scene'}[sc]+(m.when?', '+m.when:''))}</div>`;prev=sc}
     const undo=m===u?(u.done&&S.chat.slice(i+1).every(x=>x.who!=='nar')?b('redo','Ask the narrator again'):'')+b('undo','Undo turn'):'';
-    if(isTurn(m)&&isNote(m)){const show=!!m.text&&!m.auto;t=(show?b('edit','Edit'):'')+undo;
+    if(isTurn(m)&&isNote(m)){const show=!!m.text&&!m.auto;t=(show?b('edit','Edit')+b('del','Delete'):'')+undo;
       return line+(t||show?`<div class="msg note" data-id="${m.id}"><div class="body">${show?under(m,true):''}</div>${working?'':`<div class="tools">${t}</div>`}</div>`:'')}
     if(m.who==='you'){t=b('edit','Edit')+b('peek','What he got')+undo;if(m.peek)x=`<div class="peek">${esc((m.note?m.note+'\n\n':'')+(m.done?(m.seen||'Nothing. He was not there.'):'Not filtered yet.'))}</div>`}
     if(m.who==='him'){t=(lastHim?b('again','Regenerate')+b('alt','Try my backup model')+b('fb','Feedback'):'')+(m.vars.length>1?b('prev','‹')+`<button disabled>${m.vi+1} of ${m.vars.length}</button>`+b('next','›'):'')+b('edit','Edit')+b('peek','Behind the scenes');if(m.peek){const q=[...S.chat.slice(0,i)].reverse().find(isTurn);x=`<div class="peek">${esc('His mood: '+(m.vars[m.vi].stance||'he did not give one.')+'\n\nThe nudge: '+(q?.nudge||(q?.nudgeCut?'thrown out, because it gave something away.':'none this time.')))}</div>`}}
     if(m.who==='nar'||m.who==='mean')t=b('edit','Edit')+(m.who==='nar'&&u&&i>S.chat.indexOf(u)?b('redo','Regenerate')+(u.done?b('fb','Feedback'):''):'');
     if(lastHim||(m.who==='nar'&&u&&i>S.chat.indexOf(u)&&!S.chat.slice(i+1).some(x=>x.who==='nar')))x+=fbList(m.who);
-    if(!last)t+=b('back','Go back to here');
+    t+=b('del',m.who==='nar'&&groups(m).length>1?'Delete all':'Delete');if(!last)t+=b('back','Go back to here');
     const lab=m.who==='him'?head('@him',shortName()):m.who==='you'?head('@her',her()):m.who==='mean'?head('@him','Meanwhile, '+shortName()):'';
     return line+`<article class="msg ${m.who}" data-id="${m.id}">${lab}<div class="body">${m.who==='nar'?bubbles(m):m.who==='you'?herBody(m):fmt(text(m),m.old)}</div>${working?'':`<div class="tools">${t}</div>`}${x}</article>`}).join('')
     ||`<div class="empty">${S.char.card?(S.opening.trim()?'<button class="main" id="begin">Start with your opening</button>':'Set the scene, or just start talking.'):'Open Backstage to paste in your key and your character.'}</div>`;
@@ -995,6 +1007,7 @@ $('list').onclick=e=>{if(e.target.id==='begin')return begin();const b=e.target.c
   if(a==='redo'){if(m.after)redoAfter(m);else redoNar();return}
   if(a==='edit'){startEdit(m);return}
   if(a==='fb'){askFeedback(m);return}
+  if(a==='del'){remove(m);return}if(a==='delg'){remove(m,+b.dataset.g);return}
   if(a==='fbkeep'||a==='fbdel'){const h=fbHome(),f=(h?.fb||[]).find(x=>x.id===b.dataset.f);if(!f)return;h.fb=h.fb.filter(x=>x!==f);if(a==='fbkeep'){const k=f.who==='him'?'lessons':'castLessons';S[k]=(S[k].trim()+'\n'+f.text.replace(/\s*\n\s*/g,' ')).trim()}}
   save();draw()};
 $('where').onclick=()=>{if(!working)openPanel('where')};
@@ -1037,11 +1050,11 @@ function panel(){
     <label>Everyone else's model<small>Plays the other characters. Leave blank to use his.</small><input list="ml" data-p="cmodel" value="${esc(S.cmodel)}"></label>
     <label>Narrator model<small>Runs things behind the scenes and writes no dialogue. A cheap, fast one works. Leave blank to use his.</small><input list="ml" data-p="nmodel" value="${esc(S.nmodel)}"></label><datalist id="ml">${models.map(m=>`<option value="${esc(m.id)}">${esc(m.label)}</option>`).join('')}</datalist>
     <label>Randomness<small>0.85 is a good place to start. Lower is steadier. 1 is the most it will use, because higher turns to nonsense.</small><input type="number" step="0.05" min="0" max="1" data-p="temp" value="${esc(S.temp)}"></label>
-    <label>How many people can talk at once<small>Not counting him. One more is allowed when you talk to the whole group.</small><input type="number" min="1" max="8" data-p="talk" value="${esc(S.talk)}"></label>
+    <label>How many people can talk at once<small>Not counting him. Nothing gets past this, not even a note.</small><input type="number" min="1" max="8" data-p="talk" value="${esc(S.talk)}"></label>
     <label>How many recent messages he sees<small>More costs more.</small><input type="number" min="6" max="200" data-p="ctx" value="${esc(S.ctx)}"></label>
     <label>Text size<small>Drag it until it is easy on your eyes.</small><input type="range" min="15" max="28" data-p="size" value="${esc(S.size)}"></label>
     <label class="check"><input type="checkbox" data-c="hideKeys" ${S.hideKeys?'checked':''}> Hide the formatting guide above the text box</label>
-    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 23</p>
+    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 24</p>
     <div class="row"><button data-do="export">Download backup of this story</button><button data-do="import">Load backup</button></div><p class="hint">Loading a backup adds it as its own story, so it never replaces anything. Backups never include your key.</p>`
   }[tab]()}
 $('title').style.cursor='pointer';$('title').onclick=()=>{if(!working)openPanel('stories')};
@@ -1051,7 +1064,7 @@ $('tabs').onclick=e=>{const t=e.target.dataset.t;if(!t)return;if(t==='x'){$('pan
 $('pg').oninput=e=>{const d=e.target.dataset,v=e.target.value;if(d.c){S[d.c]=e.target.checked}if(d.w){S.scene.present=e.target.checked;S.tab='hers'}if(d.mem)S.mem[d.mem].t=v;if(d.saga)S.saga=v.split('\n').filter(x=>x.trim());if(d.ln)S.lore[d.ln].name=v;if(d.lk)S.lore[d.lk].keys=v;if(d.lt)S.lore[d.lt].text=v;if(d.la)S.lore[d.la].always=e.target.checked;if(d.clues)S.clues=v.split('\n').filter(x=>x.trim());if(d.looks)S.looks=v.split('\n').filter(x=>x.trim());if(d.cc)S.char[d.cc]=e.target.checked;if(d.b)S.beats[d.i][d.b]=v;if(d.m){S.feel[d.m]=+v;$('m-'+d.m).textContent=v}if(d.p)put(d.p,d.p==='key'||d.p.endsWith('model')?v.trim():v);if(d.n)S.notes[d.n].t=v;if(d.cn){const was=S.npcs[d.cn].name;if(S.pics[was]&&v.trim()){S.pics[v]=S.pics[was];delete S.pics[was]}if(!S.pics[was]||v.trim())S.npcs[d.cn].name=v}if(d.cl)S.npcs[d.cl].log=v.split('\n').filter(x=>x.trim());if(d.cs)S.npcs[d.cs].sheet=v;if(d.cb){const n=S.npcs[d.cb];n.sheet=n.base=v}save();if(d.p==='size'||d.c)ui()};
 function restart(){if(working)return;undoCut=null;const gone=S.npcs.filter(n=>n.base===undefined).map(n=>n.name);
   if(S.chat.length&&!confirm('Restart from the opening? This clears the chat, the notebook and your side notes. Kept people go back to how you wrote them.'+(gone.length?' These people are not kept and will be removed: '+gone.join(', ')+'.':'')))return;begin()}
-function begin(){S.chat=[];S.notes=[];S.npcs=S.npcs.filter(n=>n.base!==undefined).map(n=>({...n,sheet:n.base,log:[]}));S.scene=fresh().scene;S.feel=fresh().feel;S.looks=[];S.clock=0;S.mem=[];S.saga=[];S.memAt='';S.clues=[];S.theory='';S.clueAt='';S.plans=[];S.ooc=[];S.beats.forEach(b=>{b.status='locked';b.go=false;b.begun=false});S.tab='hers';direct=false;const o=brk(names(S.opening.trim()));
+function begin(){S.chat=[];S.notes=[];S.npcs=S.npcs.filter(n=>n.base!==undefined).map(n=>({...n,sheet:n.base,log:[]}));S.scene=fresh().scene;S.feel=fresh().feel;S.looks=[];S.clock=0;S.mem=[];S.saga=[];S.memAt='';S.clues=[];S.theory='';S.clueAt='';S.plans=[];S.ooc=[];S.moved={};S.beats.forEach(b=>{b.status='locked';b.go=false;b.begun=false});S.tab='hers';direct=false;const o=brk(names(S.opening.trim()));
   if(o)S.chat.push(S.openAs==='nar'?{id:uid(),who:'nar',text:o,heSaw:true,sc:'both'}:{id:uid(),who:'him',vars:[{text:o,stance:''}],vi:0,sc:'both'});save();$('panel').classList.remove('open');fail('');draw(true)}
 $('pg').onclick=e=>{const {do:a,i}=e.target.dataset;if(!a)return;
   if(a==='recase'){if(working)return;const was=[S.clues,S.theory,S.clueAt];S.clueAt='';S.clues=[];S.theory='';e.target.disabled=true;e.target.textContent='Reading…';guard(async()=>{try{await fileCase(true)}catch(x){[S.clues,S.theory,S.clueAt]=was;throw x instanceof SyntaxError?Error('The case file came back garbled, so I kept the old one. Try again.'):x}}).then(()=>{if($('panel').classList.contains('open'))panel()});return}
