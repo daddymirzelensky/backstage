@@ -81,6 +81,8 @@ label textarea{resize:vertical}
 .hd .x{margin-left:auto;background:none;color:var(--soft);font:700 13px Nunito,sans-serif;padding:6px 8px}.hd .x:hover{color:var(--pink)}
 #ask:not(:empty){background:var(--card);border:1px solid var(--lilac);border-radius:16px;padding:10px 12px;margin-bottom:10px}
 .askq b{color:var(--lilac);margin-right:8px}.askrow{display:flex;gap:6px;margin-top:8px}.askrow input{flex:1;min-width:0}.askrow button{padding:8px 12px;font-size:14px}
+.chap{margin:0 0 28px;font:500 15px/1.5 Nunito,sans-serif}.chap textarea{font-size:16px}.chap .tools{justify-content:center}
+.skip{background:var(--card);border:1px solid var(--lilac);border-radius:16px;padding:14px;margin-bottom:24px;font:500 15px/1.5 Nunito,sans-serif}.skip textarea,.skip input:not([type=checkbox]){font-size:16px}.skip .row{margin:0 0 10px}
 .hearing{color:var(--soft);border-color:var(--pink)}
 .fbform,.fbs{font:500 14px/1.5 Nunito,sans-serif;margin-top:10px}.fbform{background:var(--card);border-radius:14px;padding:12px}.fbform label{margin-bottom:8px}.fbform textarea{font-size:16px;margin-bottom:8px}.fbform .row{margin:0}
 .fbs{border-top:1px solid var(--line);padding-top:8px;color:var(--soft)}.fbs b{font-size:12px}
@@ -146,7 +148,7 @@ Thoughts carry what he does not say out loud. Never give the same information in
 Yes-and the scene. Move something forward in every reply.
 Trust his own read of things. When something is odd, get curious about it.`;
 const OLDFMT='Put actions and inner thoughts between asterisks. Put spoken words in quotation marks. Leave a blank line between paragraphs.\n';
-const fresh=()=>({v:8,spell:'',moved:{},star:'',starPlot:'',smodel:'',sides:true,sideAt:0,cue:'',wmodel:'',lines:'',wnotes:'',tugs:[],ask:null,qa:[],lessons:'',castLessons:'',plans:[],ooc:[],talk:2,lore:[],cmodel:'',bmodel:'',pics:{},clues:[],theory:'',clueAt:'',title:'',arc:'',mem:[],saga:[],memAt:'',size:18,hideKeys:false,openAs:'him',tab:'hers',key:'',model:'',nmodel:'',temp:1,ctx:40,spent:0,
+const fresh=()=>({v:8,spell:'',moved:{},skip:null,chaps:[],star:'',starPlot:'',smodel:'',sides:true,sideAt:0,cue:'',wmodel:'',lines:'',wnotes:'',tugs:[],ask:null,qa:[],lessons:'',castLessons:'',plans:[],ooc:[],talk:2,lore:[],cmodel:'',bmodel:'',pics:{},clues:[],theory:'',clueAt:'',title:'',arc:'',mem:[],saga:[],memAt:'',size:18,hideKeys:false,openAs:'him',tab:'hers',key:'',model:'',nmodel:'',temp:1,ctx:40,spent:0,
  char:{name:'',card:'',ideals:'',bonds:'',flaws:'',busy:'',knows:'',into:'',type:'',nick:'',others:true,notice:true,noAttach:false,pro:'he/him',react:REACT,rules:RULES,banned:BANNED},
  you:{name:'',pro:'she/her',seen:''},feel:{attraction:null,liking:0,attachment:0,why:''},looks:[],score:null,beats:[],clock:0,world:'',secret:'',opening:'',chat:[],notes:[],npcs:[],scene:{present:true,him:'',her:'',himTime:'',herTime:'',room:''}});
 /* a first name and a full name are one person */
@@ -275,6 +277,7 @@ I catch small things: a word choice, a skill someone should not have, a dodge, a
 One moment is only one moment. It could be a bad day, a fluke, or me. I keep two or three explanations going at once, lean toward one only after I have seen a pattern, and let something new knock it over.
 How someone is with everyone else counts. If they are easy with others and different with me, I notice and wonder what that means. If they light up around somebody, a crush is a real possibility. I can wonder about it without treating it as a fact.
 Nothing gets figured out off the page: if I notice something or change my mind, it happens in a *thought* in that same reply.
+How I feel about somebody right now sits on top of who I am and never replaces it. What I believe about them is only ever a guess. When I find out I was wrong, I really change, right then, and I do not slide back into the old way of treating them.
 When something finally clicks, I decide what to do with it like a real person. I might say it, test it, save it or let it go.
 When someone is cold to me and I do not know why, it stays with me. Another time I try a different way in, ask somebody about it, or call it out.
 This is curiosity, only while the person is in front of me or comes up. When they are gone I go back to my own life.
@@ -447,8 +450,8 @@ async function fileCase(all){const u=lastTurn(),end=all?S.chat.length:u?S.chat.i
     S.clueAt=part[part.length-1].id;save();if(all&&$('panel').classList.contains('open')&&tab==='case')panel()}}
 const STAGE=()=>`Only when a thread needs it, give one plain sentence on what happens next, as an ordinary event anyone could see. Never explain why. Never put a secret, a private thought or background about ${her()} in it, and never have anyone know, guess or mention one. The single exception: the story direction, the agreed plan, an open beat or the NPC booklet says outright that this person knows it and tells it.`;
 /* the story weaver: keeps the secrets, the direction and the threads, and never writes a word of the story */
-const SIDEGAP=6,canCut=()=>S.sides&&S.clock-S.sideAt>=SIDEGAP;
-const ASKGAP=8,mayAsk=()=>!S.ask&&S.clock-(S.qa.length?S.qa[S.qa.length-1].at:-ASKGAP)>=ASKGAP;
+const SIDEGAP=40,canCut=()=>S.sides&&S.clock-S.sideAt>=SIDEGAP;
+const ASKGAP=20,mayAsk=()=>!S.ask&&S.clock-(S.qa.length?S.qa[S.qa.length-1].at:-ASKGAP)>=ASKGAP;
 const weavePrompt=his=>names(`You are the story weaver of an interactive story. A narrator runs the scenes and other writers play the people. You sit behind all of them and think about one thing: how the pieces of this story slowly come together. You write nothing that appears in the story, and nobody in it knows you exist.
 
 THE CAST: ${him()} is the lead. ${her()} is played by the writer, who also gives you the secrets.
@@ -474,7 +477,7 @@ YOUR TOOLS THIS TURN
 - If a ((note)) from the writer says what ${him()} notices, thinks or feels, make that the nudge, unless he could not know it.
 - stage, for everyone else. ${STAGE()}
 ${his?`- Right now the story follows ${him()} on his own. ${her()} is not there. Give this scene a life of its own.`:''}
-${!his&&canCut()&&!S.scene.present?`- cutaway: ${him()} and ${her()} are apart, so the story can look in on somebody else for a moment after this turn. "lead" gives ${him()} a scene of his own. ${starNpc()?`"star" gives ${S.star} one. `:''}They decide for themselves what they go and do. Use it when something has been building up in one of them and nobody has had the chance to deal with it${S.clock-S.sideAt>14?', and it has been a long time, so lean toward yes':''}. Leave it empty when it would break up a good moment.\n`:''}- threads: only the ones that are new or have changed. n is the number of an existing thread, or null for a new one. state is "asleep", "planted", "building", "ripe" or "done". next is one short line on what could happen next.
+${!his&&canCut()&&!S.scene.present?`- cutaway: ${him()} and ${her()} are apart, so the story can look in on somebody else for a moment after this turn. "lead" gives ${him()} a scene of his own. ${starNpc()?`"star" gives ${S.star} one. `:''}They decide for themselves what they go and do. These are rare, a few in a whole story. Only choose one when something that already happened on the page has pushed that person to a point where he could not leave it alone any more, and say what it was in cutaway_because. A quiet stretch, a long wait or a nice idea is not a reason. Leave it empty when it would break up a good moment.\n`:''}- threads: only the ones that are new or have changed. n is the number of an existing thread, or null for a new one. state is "asleep", "planted", "building", "ripe" or "done". next is one short line on what could happen next.
 - notes: what you want to remember for next time, under 90 words. It replaces your old notes.
 - finished_plans: the numbers of anything under AGREED WITH THE WRITER whose moment is clearly over because that scene has ended. Never one marked (stays). When in doubt, leave it.
 - ask: ${mayAsk()?`almost always empty. You are like a game master who may lean over and ask the writer one short question, only when you truly cannot tell what something is, or whether it was put there on purpose. One plain sentence, casual, under 20 words, about the thing itself. Never ask why ${her()} feels or does something, never say why you are asking, and never let your plan show.`:'leave it empty this turn.'}
@@ -482,7 +485,7 @@ ${BEATJOB()}
 ${LIMITS}
 
 Reply with one JSON object and nothing else:
-{"nudge":"","stage":"","threads":[{"n":null,"what":"","state":"","next":""}],"notes":"","ask":"","finished_plans":[],"cutaway":"","beat_ready":false,"beat_now":false,"beat_done":false}
+{"nudge":"","stage":"","threads":[{"n":null,"what":"","state":"","next":""}],"notes":"","ask":"","finished_plans":[],"cutaway":"","cutaway_because":"","beat_ready":false,"beat_now":false,"beat_done":false}
 Use empty strings and empty lists when there is nothing.`);
 let weaveOff='';
 async function weave(u){const his=u.who==='cut',i=S.chat.indexOf(u);
@@ -566,7 +569,12 @@ async function call(model,messages,o={},onText){
 
 /* ---------- the turn ---------- */
 const text=m=>m.vars?m.vars[m.vi].text:m.text;
-function hisView(upto,all){const out=[];const add=(role,c)=>{const l=out[out.length-1];if(l&&l.role===role)l.content+='\n\n'+c;else out.push({role,content:c})};
+const lastChap=upto=>{for(let k=S.chaps.length-1;k>=0;k--){const i=upto.findIndex(m=>m.id===S.chaps[k].at);if(i>=0)return {i,c:S.chaps[k]}}return null};
+function hisView(upto,all){const ch=all?null:lastChap(upto);if(ch){
+    const before=rawView(upto.slice(0,ch.i+1),true).filter(m=>m.role==='user').slice(-3).map(m=>m.content.slice(-900)).join('\n\n'),rest=rawView(upto.slice(ch.i+1),true),first={role:'user',content:`[Scene] A new chapter of the story begins.\n\n[WHERE I STAND NOW. I start from here, not from how I used to act]\n${ch.c.text}${before?`\n\n[THE LAST THINGS I SAW AND HEARD]\n${before}`:''}`};
+    const tail=rest.slice(-Math.max(1,(+S.ctx||40)-1));if(tail[0]?.role==='user'){first.content+='\n\n'+tail[0].content;tail.shift()}return [first,...tail]}
+  return rawView(upto,all)}
+function rawView(upto,all){const out=[];const add=(role,c)=>{const l=out[out.length-1];if(l&&l.role===role)l.content+='\n\n'+c;else out.push({role,content:c})};
   if(!all)add('user','[Scene] The story begins.');
   for(const m of upto){if(m.who==='you'){if(m.seen)add('user',m.seen)}
     else if(m.who==='nar'){if(m.heSaw)add('user','[Scene] '+publicText(m.text))}
@@ -777,7 +785,7 @@ async function narrate(u){
   if(star){c=c||{};c.parts=[...(c.parts||(s_(c.narration)?guess(tidy(s_(c.narration))):[])),star];c.narration=c.parts.map(x=>x.t).join('\n\n')}
   c=c||{};const n=c.parts?s_(c.narration):tidy(s_(c.narration)),parts=c.parts;j.beat_done=!!(b&&b.begun)&&(j.beat_done===true||c.beat_done===true);
   const raw_n=s_(j.nudge).slice(0,240);u.nudge=safeNudge(raw_n,his?'':u.text);u.nudgeCut=!!raw_n&&!u.nudge;
-  S.scene=next;books(j);keepThreads(wv);u.cutTo=!his&&!p&&canCut()&&/^(lead|star)$/.test(s_(wv.cutaway))?s_(wv.cutaway):'';S.tugs=[...S.tugs,[u.nudge,stage].filter(Boolean).join(' / ')].slice(-5);people(c);S.clock++;
+  S.scene=next;books(j);keepThreads(wv);u.cutTo=!his&&!p&&canCut()&&words(s_(wv.cutaway_because)).length>3&&/^(lead|star)$/.test(s_(wv.cutaway))?s_(wv.cutaway):'';S.tugs=[...S.tugs,[u.nudge,stage].filter(Boolean).join(' / ')].slice(-5);people(c);S.clock++;
   if(his){after(j,true);Object.assign(u,{done:true,wants:true,seen:'',sc:'his',when:next.himTime});
     if(n)S.chat.push({id:uid(),who:'nar',text:n,parts,heSaw:true,sc:'his',when:u.when});save();draw();return}
   if(!p)S.tab='hers';
@@ -801,7 +809,7 @@ async function speak(old,model=S.model){
   const sc=old?old.sc:(lastTurn()?.sc||'both');$('busy').textContent=him()+' is typing…';
   const upto=old?S.chat.slice(0,S.chat.indexOf(old)):S.chat.slice();
   const msgs=[{role:'system',content:himPrompt()},...hisView(upto)];
-  let extra=anchor(sc,upto.filter(isTurn).pop()?.to,upto.filter(m=>m.who==='him').slice(-3).map(m=>m.vars[m.vi].stance||'').filter(Boolean),upto.filter(isTurn).pop()?.nudge,!!upto.filter(isTurn).pop()?.enters,upto.filter(isTurn).pop()?.talk);
+  let extra=anchor(sc,upto.filter(isTurn).pop()?.to,upto.slice((lastChap(upto)?.i??-1)+1).filter(m=>m.who==='him').slice(-3).map(m=>m.vars[m.vi].stance||'').filter(Boolean),upto.filter(isTurn).pop()?.nudge,!!upto.filter(isTurn).pop()?.enters,upto.filter(isTurn).pop()?.talk);
   if(old)extra+=`\n[This moment was already tried. Go somewhere clearly different: different stance, different opening, different choice. Already used: ${old.vars.map(v=>'"'+v.text.replace(/\s+/g,' ').slice(0,140)+'"').join(' ; ')}]`;
   if(fbFor('him').length)extra+='\n\n'+fbText('him');
   const l=msgs[msgs.length-1];if(l.role==='user')l.content+='\n\n'+extra;else msgs.push({role:'user',content:'[Scene] The moment continues.\n\n'+extra});
@@ -827,9 +835,27 @@ async function guard(fn){
   working=false;takeOutside(true);save();draw();cloudSoon()}
 const MEMKEEP=6,MEMEVERY=22;
 const parseList=t=>{const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));if(!Array.isArray(j.memories))throw 0;return j.memories.map(s_).filter(Boolean)};
-async function remember(){
+/* a chapter break: everything so far is filed as memory, and he writes down where he stands now */
+async function newChapter(note){const last=S.chat[S.chat.length-1];if(!last)return;await remember(true).catch(e=>{if(e.name==='AbortError')throw e});$('busy').textContent='Closing the chapter…';
+  const seen=rawView(S.chat,true).slice(-24).map(m=>(m.role==='assistant'?'ME: ':'WHAT I SAW AND HEARD: ')+m.content).join('\n\n');
+  const msgs=[{role:'system',content:names(`You write one short page for ${him()}, a character in a story, at the turn of a chapter. It is what he carries into the next one, so his writer can start fresh without rereading how he used to act.
+${field('WHO HE IS',S.char.card)}${field('WHAT HE REMEMBERS',S.mem.map(m=>m.t).join('\n'))}${field('WHAT HE HAS NOTICED',S.clues.join('\n'))}${field('HIS GUESSES',S.theory)}
+Write as ${him()}, first person, present tense, 120 to 200 words, plain sentences, no headings. Cover:
+- What has happened that matters, as facts.
+- Where he and ${her()} stand now, and what he feels about it, admitted or not.
+- What he used to believe that he now knows was wrong, as something in the past. What he still does not know.
+- What is going on with the people he cares about.
+- What he wants next.
+Who he is comes first. Coldness, suspicion or hurt was how he felt for a while. Unless it is still true today, it is over, and he is back to himself.
+Use only what is on this page. Never invent an event, and never tell him anything he has not seen or worked out.
+Reply with one JSON object: {"text":"","ruled_out":[0]}. ruled_out is the numbers of guesses that are now clearly wrong, counting from 0.`)},{role:'user',content:`THE END OF THE LAST CHAPTER\n${seen||'(nothing)'}\n\n${note?`WHAT CHANGES NOW, FROM THE WRITER. This is true for him from here on, even if it is not on the page yet.\n${note}\n\n`:''}Return the JSON.`}];
+  let j=null;for(let k=0;k<2&&!j;k++)try{j=readJSON(await call(S.model,msgs,{json:true,temp:.6,max:1200}),true);if(!s_(j.text))j=null}catch(e){if(!(e instanceof SyntaxError)&&e!==0)throw e}
+  if(!j)throw Error('He could not close the chapter. Try again.');
+  const off=[].concat(j.ruled_out??[]).filter(x=>x!==''&&x!==null).map(Number);S.theory=S.theory.split('\n').filter(x=>x.trim()).filter((_,i)=>!off.includes(i)).join('\n');
+  S.chaps=S.chaps.filter(c=>c.at!==last.id&&S.chat.some(m=>m.id===c.at));S.chaps.push({id:uid(),at:last.id,text:s_(j.text),open:true});undoCut=null;save();draw(true)}
+async function remember(force){
   for(let r=0;r<12;r++){const at=S.chat.findIndex(m=>m.id===S.memAt),from=at+1,left=S.chat.length-from;
-    if(left<(r?MEMKEEP+8:MEMEVERY))return;const to=Math.min(S.chat.length-MEMKEEP,from+40),part=S.chat.slice(from,to);
+    if(force?left<1:left<(r?MEMKEEP+8:MEMEVERY))return;const to=Math.min(S.chat.length-(force?0:MEMKEEP),from+40),part=S.chat.slice(from,to);
     $('busy').textContent='Filing away memories…';
     const ask=async(sys,old,log)=>{for(let k=0;k<2;k++)try{return parseList(await call(S.nmodel||S.model,[{role:'system',content:names(sys)},{role:'user',content:`CURRENT LIST\n${old.join('\n')||'(empty)'}\n\nNEW EVENTS\n${log||'(nothing)'}\n\nReturn the JSON.`}],{json:true,temp:.3,max:3000}))}catch(e){if(e.name==='AbortError')throw e;if(!(e instanceof SyntaxError)&&e!==0)throw e}return null};
     const RULE=`Return the whole updated list, oldest first, one short plain sentence each, 30 at most. Always keep: how each person treats me and treats others, and when that changes, anything odd or unexplained, facts learned about people and who said them, promises, fights, firsts, injuries, unanswered questions. Leave out gestures, small talk and routine. Merge several small moments that say the same thing about a person into one line. Never invent anything, and never add an explanation or a guess that is not in the events.
@@ -855,11 +881,12 @@ let direct=false;
 const snap=()=>clone({sideAt:S.sideAt,cue:S.cue,wnotes:S.wnotes,tugs:S.tugs,notes:S.notes,npcs:S.npcs,scene:S.scene,tab:S.tab,feel:S.feel,looks:S.looks,clock:S.clock,mem:S.mem,saga:S.saga,memAt:S.memAt,clues:S.clues,theory:S.theory,clueAt:S.clueAt,plansOver:S.plans.filter(p=>p.done).map(p=>p.id),beatWas:S.beats.map(b=>[b.id,b.status,!!b.go])});
 function turn(t,before){t.text=brk(t.text);const m={id:uid(),done:false,snap:before||snap(),...t};S.chat.push(m);
   S.chat.filter(m=>m.snap).slice(0,-40).forEach(m=>delete m.snap);undoCut=null;$('box').value='';direct=false;grow();save();draw(true);guard(finish)}
-const ready=()=>{if(working)return false;if(!S.key||!S.model){openPanel('set');return false}if(unfinished()){fail('Finish this turn first: hit Try again, or Undo it.');return false}return true};
+const ready=()=>{if(working)return false;if(!S.key||!S.model){openPanel('set');return false}if(S.skip){fail('Finish the time skip first, or hit Stop here.');$('chat').scrollTop=1e9;return false}if(unfinished()){fail('Finish this turn first: hit Try again, or Undo it.');return false}return true};
 const inHis=()=>!S.scene.present&&S.tab==='his';
 function send(){if(mic){micStop();return}if(working){ctl.abort();return}
   if(!S.key||!S.model){openPanel('set');return}
   if(unfinished()){guard(finish);return}
+  if(S.skip){ready();return}
   const t=$('box').value.trim();
   if(inHis()){turn({who:'cut',text:t.replace(/^\(\(|\)\)$/g,''),sc:'his'});return}
   const sc=S.scene.present?'both':'hers';
@@ -875,7 +902,7 @@ function restore(snap){if(!snap)return;const mine=S.npcs.filter(n=>n.base!==unde
   const was=clone(snap).npcs;S.npcs=[...mine.map(m=>{const w=was.find(x=>x.name.toLowerCase()===m.name.toLowerCase());return {...m,sheet:m.base,log:w&&w.log?w.log:[]}}),...S.npcs]}
 
 let undoCut=null;
-const keepAll=()=>clone({sideAt:S.sideAt,cue:S.cue,chat:S.chat,wnotes:S.wnotes,tugs:S.tugs,notes:S.notes,npcs:S.npcs,scene:S.scene,feel:S.feel,looks:S.looks,clock:S.clock,mem:S.mem,saga:S.saga,memAt:S.memAt,clues:S.clues,theory:S.theory,clueAt:S.clueAt,beats:S.beats,tab:S.tab});
+const keepAll=()=>clone({chaps:S.chaps,sideAt:S.sideAt,cue:S.cue,chat:S.chat,wnotes:S.wnotes,tugs:S.tugs,notes:S.notes,npcs:S.npcs,scene:S.scene,feel:S.feel,looks:S.looks,clock:S.clock,mem:S.mem,saga:S.saga,memAt:S.memAt,clues:S.clues,theory:S.theory,clueAt:S.clueAt,beats:S.beats,tab:S.tab});
 /* a new narrator take means his answer to it has to go too; the old take can be put back */
 function redoNar(){const u=lastTurn();if(!u||!u.done)return;const keep=keepAll(),was=S.chat.slice(S.chat.indexOf(u)+1).filter(m=>m.who==='nar').map(text);
   const {seen,wants,note,when,peek,to,nudge,nudgeCut,room,enters,edited,talk,cutTo,starUp,later,afterTried,...k}=u;rewind(u);if(u.who==='cut'){S.scene.present=false;S.tab=u.side?'hers':'his'}
@@ -941,6 +968,47 @@ function takeOutside(busy){if(!outside||working)return;const d=outside;outside=n
     for(const n of d.npcs||[]){const o=S.npcs.find(x=>x.name.toLowerCase()===n.name.toLowerCase());if(o){o.sheet=n.sheet;if(n.base!==undefined)o.base=n.base;o.card=n.card}else S.npcs.push(n)}S=merge({...S})}
   save();if($('panel').classList.contains('open')){if(!$('pg').contains(document.activeElement))panel()}else if(!document.querySelector('#list textarea'))draw()}
 addEventListener('storage',e=>{if(e.key!==SLOT+lib.cur||!e.newValue)return;try{outside=JSON.parse(e.newValue)}catch(x){return}takeOutside()});
+/* ---------- time skip: small pieces, and nothing is part of the story until she keeps it ---------- */
+const skipBase=()=>`${pron()}
+${field('ABOUT '+him(),S.char.card.slice(0,1800))}${field('WHAT ANYONE CAN SEE ABOUT '+her(),S.you.seen)}${field('WORLD',S.world)}${field('NICKNAMES. Every name on a line is the same person',S.spell)}${LINES()}${field('HOW THINGS WORK HERE',lore(S.skip.text+' '+recent(3)))}
+[THE PEOPLE]
+${booklet()}`;
+const skipStory=()=>`THE STORY JUST BEFORE THIS\n${recent(8).slice(-3500)||'(just starting)'}\n\nWHAT THE WRITER SAYS HAPPENS IN THIS STRETCH OF TIME\n${S.skip.text}`;
+async function startSkip(t){S.skip={text:t,beats:[],i:0,draft:'',fb:[],tried:[],id:uid(),kept:0};$('busy').textContent='Splitting that up…';
+  try{let j=null;for(let k=0;k<2&&!j;k++)try{j=readJSON(await call(S.wmodel||S.model,[{role:'system',content:names(`The writer of a story wants time to pass. Split what they describe into small pieces, in order, that will be written and approved one at a time.
+${skipBase()}
+- Two to six pieces. As few as cover it. Each is one plain sentence about one thing.
+- Use only what the writer said. Never add an event, a fight, a confession, a new person or a change in how anybody feels. If they said little, make few pieces.
+- he_knows: true if ${him()} would see it or be told about it, false if not.
+- ends: where things are when the skip is over. together is true only if the writer put ${him()} and ${her()} in the same place at the end.
+Reply with one JSON object: {"span":"a short label, like Two weeks later","beats":[{"what":"","he_knows":true}],"ends":{"time":"","her_location":"","his_location":"","together":false}}`)},{role:'user',content:skipStory()+'\n\nReturn the JSON.'}],{json:true,temp:.3,max:1200}),true)}catch(e){if(!(e instanceof SyntaxError)&&e!==0)throw e}
+    const beats=(Array.isArray(j?.beats)?j.beats:[]).map(b=>({what:s_(b?.what||b),he:b?.he_knows!==false})).filter(b=>b.what).slice(0,8);if(!beats.length)throw Error('That did not split up. Try describing it a little more.');
+    Object.assign(S.skip,{beats,span:s_(j.span)||'Time passes',ends:j.ends||{}});save();draw(true);await writeSkip()}
+  catch(e){if(!S.skip?.beats.length){S.skip=null;save();$('box').value=t;grow()}throw e}}
+async function writeSkip(){const k=S.skip,b=k.beats[k.i];if(!b)return;$('busy').textContent=`Writing piece ${k.i+1} of ${k.beats.length}…`;
+  const msgs=[{role:'system',content:names(`You write one small piece of a stretch of time passing in a story. It gets approved before the next one is written.
+${skipBase()}
+- 40 to 90 words, one or two short paragraphs. Third person, present tense, plain and specific.
+- Only this one piece. Do not start the next one, and do not sum up the whole stretch.
+- Use only what the writer said, plus small ordinary detail that fits the place and the work. Never invent an event, a fact, a decision, a turning point or a change in how anybody feels.
+- Never write what ${him()} or ${her()} thinks, and give them no dialogue. Somebody else may have one short line if it helps.
+- Nothing private, secret or explained. No moral at the end.
+Reply with one JSON object: {"text":""}`)},{role:'user',content:`${skipStory()}\n\nALREADY WRITTEN AND APPROVED\n${k.done||'(nothing yet)'}\n\nWRITE THIS PIECE\n${b.what}\n${k.fb.length?`\nWHAT THE WRITER WANTS DIFFERENT, for this and every piece after it\n${k.fb.map(x=>'- '+x).join('\n')}\n`:''}${k.tried.length?`\nALREADY REJECTED, write something clearly different\n${k.tried.map(x=>'- '+x.replace(/\s+/g,' ').slice(0,300)).join('\n')}\n`:''}\nReturn the JSON.`}];
+  for(let n=0;n<2;n++)try{const t=noTic(quotes(brk(s_(readJSON(await call(S.cmodel||S.model,msgs,{json:true,temp:S.temp,max:700}),true).text)))).trim();if(t&&!salad(t)){k.draft=t;save();draw(true);return}}catch(e){if(!(e instanceof SyntaxError)&&e!==0)throw e}
+  throw Error('That piece came back garbled. Hit Try again on it.')}
+function endSkip(whole){const k=S.skip;if(!k)return;if(k.kept){const e=k.ends||{},her_=s_(e.her_location),his_=s_(e.his_location),tm=s_(e.time);if(whole){S.scene.present=e.together===true;if(her_)S.scene.her=her_;if(his_||(S.scene.present&&her_))S.scene.him=S.scene.present?her_||his_:his_;if(tm)S.scene.herTime=S.scene.himTime=tm;S.scene.room=''}S.tab='hers';S.clock++}
+  S.skip=null;save();draw(true);$('box').focus()}
+function keepSkip(){const k=S.skip,b=k.beats[k.i],sc=S.scene.present?'both':'hers',ta=$('skipedit'),t=(ta?ta.value:k.draft).trim();if(!t)return;
+  if(!k.kept)S.chat.push({id:uid(),done:true,wants:false,snap:snap(),who:'cut',auto:true,text:'',sc,side:k.id,skip:true,room:''});
+  S.chat.push({id:uid(),who:'nar',text:t,parts:[{w:'',t}],heSaw:b.he,sc,skip:true,span:k.kept?'':k.span,when:k.span});undoCut=null;
+  k.kept++;k.done=((k.done?k.done+'\n\n':'')+t).slice(-2500);nextSkip()}
+function nextSkip(){const k=S.skip;k.i++;k.draft='';k.tried=[];k.edit=false;if(k.i>=k.beats.length){endSkip(true);return}save();draw(true);guard(writeSkip)}
+const skipBox=()=>{const k=S.skip;if(!k||!k.beats.length)return '';const left=k.beats.slice(k.i+1);
+  return `<div class="skip"><div class="hd"><span>${esc(k.span)}: piece ${k.i+1} of ${k.beats.length}</span></div>${k.draft?(k.edit?`<textarea id="skipedit" rows="7">${esc(k.draft)}</textarea>`:`<div class="msg" style="margin:0">${fmt(k.draft)}</div>`):`<p class="hint">${working?'Writing…':esc(k.beats[k.i].what)}</p>`}
+  ${working?'':`<label class="check" style="font-weight:500;margin:10px 0"><input type="checkbox" data-sk="he" ${k.beats[k.i].he?'checked':''}> ${esc(shortName())} knows about this part</label><div class="row">${k.draft?'<button class="main" data-sk="keep">Keep it</button>':''}<button data-sk="again">Try again</button>${k.draft&&!k.edit?'<button data-sk="edit">Edit</button>':''}<button data-sk="drop">Leave this part out</button><button data-sk="stop">Stop here</button></div><input id="skipfb" aria-label="What should be different" placeholder="What should be different? Then hit Try again">${k.fb.length?`<p class="hint">Still in mind: ${esc(k.fb.join(' / '))}</p>`:''}`}
+  ${left.length?`<p class="hint" style="margin-top:12px"><b>Still to come</b></p>${left.map((b,n)=>`<div class="askrow"><input data-sb="${k.i+1+n}" value="${esc(b.what)}" aria-label="Piece ${k.i+2+n}">${working?'':`<button data-sk="rm" data-i="${k.i+1+n}" aria-label="Remove">Remove</button>`}</div>`).join('')}`:''}</div>`};
+function askSkip(){if($('skipbox')){$('skipbox').focus();return}const d=document.createElement('div');d.className='fbform';d.innerHTML=`<label for="skipbox">What happens while time passes?<small>As much or as little as you want. You get it in small pieces, and nothing counts until you keep it.</small></label><textarea id="skipbox" rows="4" placeholder="Two weeks go by. Han and I hang out a lot. Chan stays polite."></textarea><div class="row"><button class="main" data-cf="go">Skip ahead</button><button class="mic" data-mic="skipbox">${$('bar').querySelector('.mic').innerHTML}</button><button data-cf="no">Cancel</button></div>`;
+  d.onclick=e=>{const a=e.target.dataset.cf;if(a==='no'){if(mic)micStop(true);d.remove()}if(a==='go'){if(mic){micStop();return}const t=$('skipbox').value.trim();if(!t||working)return;d.remove();guard(()=>startSkip(t))}};$('list').append(d);micUI();$('skipbox').focus();$('chat').scrollTop=1e9}
 /* ---------- dictation ---------- */
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;let mic=null;
 const micSay=(m,t)=>{const b=$(m.to);if(!b)return;b.value=m.was+(m.was&&t?(m.to==='box'?'\n\n':' '):'')+t;b.scrollTop=1e9;if(m.to==='box')grow()};
@@ -1035,7 +1103,7 @@ function ui(){const h=inHis(),empty=!$('box').value.trim();
   $('send').textContent=working?'Stop':unfinished()?'Try again':h?(empty?'Keep going':'Direct'):direct?'Direct':empty?'Continue':'Send';if(!working)$('busy').textContent='';
   $('box').placeholder=!S.key?'Add your key in Backstage first':h?'Leave blank to keep going, or tell the narrator what happens next':direct?'What happens next?':S.scene.present?'What do you do?':'What are you doing meanwhile?';
   const b=(a,t,p)=>`<button data-s="${a}" ${p===undefined?'':`aria-pressed="${p}"`}>${t}</button>`;
-  $('again').style.display=S.chat.length?'':'none';$('strip').innerHTML=!S.chat.length?'':(undoCut?b('uncut','Put those messages back'):'')+(S.scene.present?b('direct','Direct',direct)+b('follow','Follow him'):b('his','His scene',h)+b('hers','Your scene',!h)+(starNpc()&&!h?b('star','Look in on '+esc(S.star)):'')+'<span class="gap"></span>'+(h?'':b('direct','Direct',direct))+b('join','Bring us together'))+(S.chat.length?b('ooc','Talk to the weaver',document.body.classList.contains('side')):'');
+  $('again').style.display=S.chat.length?'':'none';$('strip').innerHTML=!S.chat.length?'':(undoCut?b('uncut','Put those messages back'):'')+(S.scene.present?b('direct','Direct',direct)+b('follow','Follow him'):b('his','His scene',h)+b('hers','Your scene',!h)+(starNpc()&&!h?b('star','Look in on '+esc(S.star)):'')+'<span class="gap"></span>'+(h?'':b('direct','Direct',direct))+b('join','Bring us together'))+b('skip','Time skip')+b('chapter','New chapter')+(S.chat.length?b('ooc','Talk to the weaver',document.body.classList.contains('side')):'');
   micUI();const q=S.ask&&S.chat.length?S.ask.q:'';if($('ask').dataset.q!==q){$('ask').dataset.q=q;$('ask').innerHTML=q?`<div class="askq"><b>The weaver</b><span>${esc(q)}</span></div><div class="askrow"><input id="askbox" aria-label="Answer the weaver" placeholder="Answer, or ignore it"><button class="main" data-ask="yes">Tell it</button><button data-ask="no">Ignore</button></div>`:''}
   $('keys').style.display=S.hideKeys||h||direct?'none':'';
   document.documentElement.style.setProperty('--size',(+S.size||18)+'px')}
@@ -1049,6 +1117,8 @@ $('plans').onclick=e=>{const {pa,i}=e.target.dataset;if(!pa||working)return;cons
 $('strip').onclick=e=>{const a=e.target.dataset.s;if(!a||working)return;
   if(a==='uncut'){Object.assign(S,undoCut);undoCut=null;fail('');save();draw(true);return}
   if(a==='star'){if(!ready())return;guard(()=>sideScene('star'));return}
+  if(a==='skip'){if(ready())askSkip();return}
+  if(a==='chapter'){if(ready())askChapter();return}
   if(a==='ooc'){toggleSide(!document.body.classList.contains('side'));return}
   if(a==='direct'){direct=!direct;$('box').focus()}
   if(a==='his'||a==='hers'){S.tab=a;direct=false;save()}
@@ -1081,6 +1151,7 @@ function remove(m,g){if(working)return;const keep=keepAll(),i=S.chat.indexOf(m);
   const before=S.chat.slice(0,i),prevHim=[...before].reverse().find(x=>x.who==='him');
   /* bookmarks that sat on this message move back one, so nothing gets read twice */
   S.moved={...S.moved,[m.id]:[prevHim?.id||'',before[before.length-1]?.id||'']};
+  S.chaps.forEach(c=>{if(c.at===m.id)c.at=before[before.length-1]?.id||''});S.chaps=S.chaps.filter(c=>c.at);
   if(S.clueAt===m.id)S.clueAt=prevHim?.id||'';if(S.memAt===m.id)S.memAt=before[before.length-1]?.id||'';
   if(m.who==='him'){const src=m.vars.map(v=>flat(mute(v.text)));S.clues=S.clues.filter(c=>!src.some(t=>t.includes(flat(clueQuote(c)))));S.theory=S.theory.split('\n').filter(x=>x.trim()&&!src.some(t=>t.includes(flat(x)))).join('\n')}
   S.chat.splice(i,1);const u=[...S.chat.slice(0,i)].reverse().find(isTurn);
@@ -1098,21 +1169,33 @@ async function explain(el){const next=el.nextElementSibling;if(next?.classList.c
   catch(e){n.textContent='I could not translate that. Tap it to close, then try again.'}}
 $('list').addEventListener('keydown',e=>{const t=e.target.closest?.('.tr');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();explain(t)}});
 let tapAt=0,tapOn=null;
-$('list').addEventListener('click',e=>{const f=e.target.closest('.tr');if(f){tapOn=null;explain(f);return}if(e.target.closest('.trnote,button,textarea,input,a,.fbform,.tools')){tapOn=null;return}const art=e.target.closest('.msg'),bub=e.target.closest('.bub'),on=bub||art;if(!on)return;
+$('list').addEventListener('click',e=>{const f=e.target.closest('.tr');if(f){tapOn=null;explain(f);return}if(e.target.closest('.skip,.chap,.trnote,button,textarea,input,a,.fbform,.tools')){tapOn=null;return}const art=e.target.closest('.msg'),bub=e.target.closest('.bub'),on=bub||art;if(!on)return;
   if(tapOn===on&&e.timeStamp-tapAt<400){tapOn=null;const m=S.chat.find(x=>x.id===art.dataset.id);if(m)startEdit(m,bub?[...art.querySelectorAll('.bub')].indexOf(bub):undefined)}else{tapOn=on;tapAt=e.timeStamp}});
+const chapBox=m=>S.chaps.filter(c=>c.at===m.id).map(c=>`<div class="chap"><div class="cutline hers">Chapter ${S.chaps.indexOf(c)+2}</div>${c.open?`<label>Where he stands now<small>He starts the chapter from this instead of rereading his old replies. Change anything you like.</small><textarea data-chap="${c.id}" rows="9">${esc(c.text)}</textarea></label><div class="row"><button class="main" data-ca="shut" data-i="${c.id}">Looks right</button><button data-ca="del" data-i="${c.id}">Take the chapter break out</button></div>`:`<div class="tools"><button data-ca="open" data-i="${c.id}">Where he stands</button></div>`}</div>`).join('');
+$('list').addEventListener('input',e=>{const d=e.target.dataset;if(S.skip&&d.sb){S.skip.beats[+d.sb].what=e.target.value;save()}});
+$('list').addEventListener('click',e=>{const a=e.target.dataset.sk,k=S.skip;if(!a||!k||working)return;const f=$('skipfb')?.value.trim();
+  if(a==='he'){k.beats[k.i].he=e.target.checked;save();return}
+  if(a==='keep'){keepSkip();return}
+  if(a==='again'){if(f)k.fb.push(f);if(k.draft)k.tried=[...k.tried,k.draft].slice(-3);k.draft='';k.edit=false;save();draw(true);guard(writeSkip);return}
+  if(a==='edit')k.edit=true;if(a==='rm')k.beats.splice(+e.target.dataset.i,1);if(a==='drop'){nextSkip();return}if(a==='stop'){endSkip(false);return}save();draw(true)});
+$('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='skipfb'){e.preventDefault();$('list').querySelector('[data-sk=again]').click()}});
+function askChapter(){if($('chapbox')){$('chapbox').focus();return}const d=document.createElement('div');d.className='fbform';d.innerHTML=`<label for="chapbox">What is different now?<small>Optional. Like: he knows he was wrong about me.</small></label><textarea id="chapbox" rows="3"></textarea><div class="row"><button class="main" data-cf="go">Start a new chapter</button><button class="mic" data-mic="chapbox">${$('bar').querySelector('.mic').innerHTML}</button><button data-cf="no">Cancel</button></div>`;
+  d.onclick=e=>{const a=e.target.dataset.cf;if(a==='no'){if(mic)micStop(true);d.remove()}if(a==='go'){if(mic){micStop();return}if(working)return;const t=$('chapbox').value.trim();d.remove();guard(()=>newChapter(t))}};$('list').append(d);micUI();$('chapbox').focus();$('chat').scrollTop=1e9}
+$('list').addEventListener('input',e=>{const c=S.chaps.find(c=>c.id===e.target.dataset.chap);if(c){c.text=e.target.value;save()}});
+$('list').addEventListener('click',e=>{const {ca,i}=e.target.dataset,c=ca&&S.chaps.find(c=>c.id===i);if(!c||working)return;if(ca==='shut')c.open=false;if(ca==='open')c.open=true;if(ca==='del')S.chaps=S.chaps.filter(x=>x!==c);save();draw()});
 function draw(force){const pin=force||near();const u=lastTurn(),L=$('list');let prev='both';
   L.innerHTML=S.chat.map((m,i)=>{const last=i===S.chat.length-1,lastHim=m.who==='him'&&S.chat.slice(i+1).every(x=>x.after),b=(a,t)=>`<button data-a="${a}">${t}</button>`;let t='',x='',line='';
-    const sc=m.sc||'both';if(sc!==prev){line=`<div class="cutline ${sc}">${esc((sc==='star'?(m.by||'Someone')+'’s scene':m.side||S.chat[i-1]?.side?'Meanwhile, '+shortName():{both:'Together',his:'His scene',hers:'Your scene'}[sc])+(m.when?', '+m.when:''))}</div>`;prev=sc}
+    const sc=m.sc||'both';if(sc!==prev||m.span){line=`<div class="cutline ${sc}">${esc(m.skip?m.when:(sc==='star'?(m.by||'Someone')+'’s scene':m.side||S.chat[i-1]?.side?'Meanwhile, '+shortName():{both:'Together',his:'His scene',hers:'Your scene'}[sc])+(m.when&&!m.skip?', '+m.when:''))}</div>`;prev=sc}
     const undo=m===u?(u.done&&S.chat.slice(i+1).every(x=>x.who!=='nar')?b('redo','Ask the narrator again'):'')+b('undo','Undo turn'):'';
     if(isTurn(m)&&isNote(m)){const show=!!m.text&&!m.auto;t=(show?b('edit','Edit')+b('del','Delete'):'')+undo;
       return line+(t||show?`<div class="msg note" data-id="${m.id}"><div class="body">${show?under(m,true):''}</div>${working?'':`<div class="tools">${t}</div>`}</div>`:'')}
     if(m.who==='you'){t=b('edit','Edit')+b('peek','What he got')+undo;if(m.peek)x=`<div class="peek">${esc((m.note?m.note+'\n\n':'')+(m.done?(m.seen||'Nothing. He was not there.'):'Not filtered yet.'))}</div>`}
     if(m.who==='him'){t=(lastHim?b('again','Regenerate')+b('alt','Try my backup model')+b('fb','Feedback'):'')+(m.vars.length>1?b('prev','‹')+`<button disabled>${m.vi+1} of ${m.vars.length}</button>`+b('next','›'):'')+b('edit','Edit')+b('peek','Behind the scenes');if(m.peek){const q=[...S.chat.slice(0,i)].reverse().find(isTurn);x=`<div class="peek">${esc('His mood: '+(m.vars[m.vi].stance||'he did not give one.')+'\n\nThe nudge: '+(q?.nudge||(q?.nudgeCut?'thrown out, because it gave something away.':'none this time.')))}</div>`}}
-    if(m.who==='nar'||m.who==='mean')t=b('edit','Edit')+(m.who==='nar'&&u&&i>S.chat.indexOf(u)?b('redo','Regenerate')+(u.done?b('fb','Feedback'):''):'');
+    if(m.who==='nar'||m.who==='mean')t=b('edit','Edit')+(m.who==='nar'&&!m.skip&&u&&i>S.chat.indexOf(u)?b('redo','Regenerate')+(u.done?b('fb','Feedback'):''):'');
     if(lastHim||(m.who==='nar'&&u&&i>S.chat.indexOf(u)&&!S.chat.slice(i+1).some(x=>x.who==='nar')))x+=fbList(m.who);
     t+=b('del',m.who==='nar'&&groups(m).length>1?'Delete all':'Delete');if(!last)t+=b('back','Go back to here');
     const lab=m.who==='him'?head('@him',shortName()):m.who==='you'?head('@her',her()):m.who==='mean'?head('@him','Meanwhile, '+shortName()):'';
-    return line+`<article class="msg ${m.who}" data-id="${m.id}">${lab}<div class="body">${m.who==='nar'?bubbles(m):m.who==='you'?herBody(m):fmt(text(m),m.old)}</div>${working?'':`<div class="tools">${t}</div>`}${x}</article>`}).join('')
+    return line+`<article class="msg ${m.who}" data-id="${m.id}">${lab}<div class="body">${m.who==='nar'?bubbles(m):m.who==='you'?herBody(m):fmt(text(m),m.old)}</div>${working?'':`<div class="tools">${t}</div>`}${x}</article>`+chapBox(m)}).join('')+skipBox()
     ||`<div class="empty">${S.char.card?(S.opening.trim()?'<button class="main" id="begin">Start with your opening</button>':'Set the scene, or just start talking.'):'Open Backstage to paste in your key and your character.'}</div>`;
   ui();side();if(pin)$('chat').scrollTop=1e9}
 $('list').onclick=e=>{if(e.target.id==='begin')return begin();const b=e.target.closest('button[data-a]');if(!b||working)return;const m=S.chat.find(x=>x.id===b.closest('.msg').dataset.id),a=b.dataset.a;
@@ -1176,7 +1259,7 @@ function panel(){
     <label>How many recent messages he sees<small>More costs more.</small><input type="number" min="6" max="200" data-p="ctx" value="${esc(S.ctx)}"></label>
     <label>Text size<small>Drag it until it is easy on your eyes.</small><input type="range" min="15" max="28" data-p="size" value="${esc(S.size)}"></label>
     <label class="check"><input type="checkbox" data-c="hideKeys" ${S.hideKeys?'checked':''}> Hide the formatting guide above the text box</label>
-    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 26</p>
+    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 28</p>
     <div class="row"><button data-do="export">Download backup of this story</button><button data-do="import">Load backup</button></div><p class="hint">Loading a backup adds it as its own story, so it never replaces anything. Backups never include your key.</p>`
   }[tab]()}
 $('title').style.cursor='pointer';$('title').onclick=()=>{if(!working)openPanel('stories')};
@@ -1186,7 +1269,7 @@ $('tabs').onclick=e=>{const t=e.target.dataset.t;if(!t)return;if(t==='x'){$('pan
 $('pg').oninput=e=>{const d=e.target.dataset,v=e.target.value;if(d.c){S[d.c]=e.target.checked}if(d.w){S.scene.present=e.target.checked;S.tab='hers'}if(d.mem)S.mem[d.mem].t=v;if(d.saga)S.saga=v.split('\n').filter(x=>x.trim());if(d.ln)S.lore[d.ln].name=v;if(d.lk)S.lore[d.lk].keys=v;if(d.lt)S.lore[d.lt].text=v;if(d.la)S.lore[d.la].always=e.target.checked;if(d.qa)S.qa[d.qa].a=v;if(d.clues)S.clues=v.split('\n').filter(x=>x.trim());if(d.looks)S.looks=v.split('\n').filter(x=>x.trim());if(d.cc)S.char[d.cc]=e.target.checked;if(d.b)S.beats[d.i][d.b]=v;if(d.m){S.feel[d.m]=+v;$('m-'+d.m).textContent=v}if(d.p)put(d.p,d.p==='key'||d.p.endsWith('model')?v.trim():v);if(d.n)S.notes[d.n].t=v;if(d.cn){const was=S.npcs[d.cn].name;if(S.pics[was]&&v.trim()){S.pics[v]=S.pics[was];delete S.pics[was]}if(!S.pics[was]||v.trim())S.npcs[d.cn].name=v;if(S.star&&S.star===was)S.star=v}if(d.ck)S.npcs[d.ck].card=v;if(d.cl)S.npcs[d.cl].log=v.split('\n').filter(x=>x.trim());if(d.cs)S.npcs[d.cs].sheet=v;if(d.cb){const n=S.npcs[d.cb];n.sheet=n.base=v}save();if(d.p==='size'||d.c)ui()};
 function restart(){if(working)return;undoCut=null;const gone=S.npcs.filter(n=>n.base===undefined).map(n=>n.name);
   if(S.chat.length&&!confirm('Restart from the opening? This clears the chat, the notebook and your side notes. Kept people go back to how you wrote them.'+(gone.length?' These people are not kept and will be removed: '+gone.join(', ')+'.':'')))return;begin()}
-function begin(){S.chat=[];S.notes=[];S.npcs=S.npcs.filter(n=>n.base!==undefined).map(n=>({...n,sheet:n.base,log:[]}));S.scene=fresh().scene;S.feel=fresh().feel;S.looks=[];S.clock=0;S.mem=[];S.saga=[];S.memAt='';S.clues=[];S.theory='';S.clueAt='';S.plans=[];S.ooc=[];S.moved={};S.sideAt=0;S.cue='';S.wnotes='';S.tugs=[];S.ask=null;S.qa=[];S.beats.forEach(b=>{b.status='locked';b.go=false;b.begun=false});S.tab='hers';direct=false;const o=brk(names(S.opening.trim()));
+function begin(){S.chat=[];S.notes=[];S.npcs=S.npcs.filter(n=>n.base!==undefined).map(n=>({...n,sheet:n.base,log:[]}));S.scene=fresh().scene;S.feel=fresh().feel;S.looks=[];S.clock=0;S.mem=[];S.saga=[];S.memAt='';S.clues=[];S.theory='';S.clueAt='';S.plans=[];S.ooc=[];S.skip=null;S.chaps=[];S.moved={};S.sideAt=0;S.cue='';S.wnotes='';S.tugs=[];S.ask=null;S.qa=[];S.beats.forEach(b=>{b.status='locked';b.go=false;b.begun=false});S.tab='hers';direct=false;const o=brk(names(S.opening.trim()));
   if(o)S.chat.push(S.openAs==='nar'?{id:uid(),who:'nar',text:o,heSaw:true,sc:'both'}:{id:uid(),who:'him',vars:[{text:o,stance:''}],vi:0,sc:'both'});save();$('panel').classList.remove('open');fail('');draw(true)}
 $('pg').onclick=e=>{const {do:a,i}=e.target.dataset;if(!a)return;
   if(a==='recase'){if(working)return;const was=[S.clues,S.theory,S.clueAt];S.clueAt='';S.clues=[];S.theory='';e.target.disabled=true;e.target.textContent='Reading…';guard(async()=>{try{await fileCase(true)}catch(x){[S.clues,S.theory,S.clueAt]=was;throw x instanceof SyntaxError?Error('The case file came back garbled, so I kept the old one. Try again.'):x}}).then(()=>{if($('panel').classList.contains('open'))panel()});return}
