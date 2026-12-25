@@ -459,7 +459,7 @@ WHO KNOWS WHAT. This matters more than a good line.
 - Never invent proof, a rumor, a file, a patch on a bag or an earlier conversation to explain how someone knows something.
 - Plain text in ${her()}'s messages sometimes explains a reason or a feeling. Nobody can see those. They get only words and visible actions.
 
-WRITE narration: what these people say and do now, with real dialogue. Each person gets one turn, one or two short lines, and then they are done. Plain description is one short sentence or none. Two or three pieces in total. Only a director's note, a time skip or a brand new place gets more. The lead who answers does most of the telling, so leave him the moment. ${prose()} Stop where ${him()} or ${her()} would respond.
+WRITE narration: what these people say and do now, with real dialogue. Each person gets one turn, one or two short lines, and then they are done. Plain description is one short sentence or none. Two or three pieces in total. A time skip or a brand new place gets more. With a director's note, only the people it names talk, unless it asks for everybody. The lead who answers does most of the telling, so leave him the moment. ${prose()} Stop where ${him()} or ${her()} would respond.
 
 ${NOTERULE}
 
@@ -595,7 +595,10 @@ async function castWrites(u,his,sc,stage,noted,pub,to,must,after){
     if(!noted){const p=j.parts||guess(tidy(n)),count=new Set(p.filter(x=>x.w&&talks(x)).map(x=>x.w)).size;
       if(count>cap&&k===0&&!after){spare=j;fix(`Too many people talked last time. At most ${cap} speak out loud. The rest are one short line of description.`);continue}
       return once(crowd(j,to,cap))}
-    return j}
+    /* a note lets in the people it names, and lifts the limit only when it asks for everybody */
+    if(/\b(?:every(?:one|body)|all of (?:them|us)|the whole|they all|the (?:kids|members|guys|boys|group|others|crowd|crew))\b/i.test(notes))return j;
+    const nf=flat(notes),named=[...new Set((j.parts||guess(tidy(n))).filter(x=>x.w&&talks(x)).map(x=>x.w))].filter(w=>{const l=akas().find(([m,a])=>[m,...a].some(x=>sameName(x,w)));return to.split(' and ').some(t=>t&&sameName(t,w))||[w,...w.split(/\s+/).filter(x=>x.length>2),...(l?[l[0],...l[1]]:[])].some(x=>nf.includes(flat(x)))});
+    return crowd(j,named.join(' and '),Math.max(named.length,cap))}
   return spare&&!noted?crowd(spare,to,Math.max(1,+S.talk||2)):spare}
 async function askStage(u){
   const his=u.who==='cut';$('busy').textContent=his?'Setting up his scene…':'The narrator is reading…';
@@ -1023,7 +1026,7 @@ function panel(){
     <label>How many recent messages he sees<small>More costs more.</small><input type="number" min="6" max="200" data-p="ctx" value="${esc(S.ctx)}"></label>
     <label>Text size<small>Drag it until it is easy on your eyes.</small><input type="range" min="15" max="28" data-p="size" value="${esc(S.size)}"></label>
     <label class="check"><input type="checkbox" data-c="hideKeys" ${S.hideKeys?'checked':''}> Hide the formatting guide above the text box</label>
-    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 20</p>
+    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 21</p>
     <div class="row"><button data-do="export">Download backup of this story</button><button data-do="import">Load backup</button></div><p class="hint">Loading a backup adds it as its own story, so it never replaces anything. Backups never include your key.</p>`
   }[tab]()}
 $('title').style.cursor='pointer';$('title').onclick=()=>{if(!working)openPanel('stories')};
