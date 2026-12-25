@@ -18,6 +18,7 @@ button:disabled{opacity:.5;cursor:default}
 header{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line)}
 header h1{font-size:18px;font-weight:800;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #where{font-size:13px;color:var(--soft);padding:5px 11px;border:1px solid var(--line);background:none;border-radius:20px;white-space:nowrap}
+#dot{font-size:12px;color:var(--pink)}
 #where.with{color:var(--pink);border-color:var(--pink)}
 .grow{flex:1}
 #chat{flex:1;overflow-y:auto;padding:20px 16px}
@@ -74,7 +75,11 @@ label textarea{resize:vertical}
 .mic{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:10px}
 .mic.on{background:var(--pink);color:var(--on)}
 .stack{display:flex;flex-direction:column;gap:8px}
-#heard{padding:0 16px;color:var(--soft);font-size:13px;max-height:120px;overflow-y:auto}
+.hearing{color:var(--soft);border-color:var(--pink)}
+.fbform,.fbs{font:500 14px/1.5 Nunito,sans-serif;margin-top:10px}.fbform{background:var(--card);border-radius:14px;padding:12px}.fbform label{margin-bottom:8px}.fbform textarea{font-size:16px;margin-bottom:8px}.fbform .row{margin:0}
+.fbs{border-top:1px solid var(--line);padding-top:8px;color:var(--soft)}.fbs b{font-size:12px}
+.fbrow{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.fbrow span{flex:1 1 180px}.fbrow button{font-size:13px;padding:6px 8px;background:none;color:var(--lilac)}
+#list{touch-action:manipulation}
 .undernote{font:500 13px/1.5 Nunito,sans-serif;color:var(--soft);border-top:1px solid var(--line);margin-top:12px;padding-top:8px;white-space:pre-wrap}
 .undernote b{display:block;font-size:12px;font-weight:700}
 .undernote.alone{border-top:1px solid var(--line);margin:0 0 4px 12%}
@@ -97,7 +102,7 @@ details{margin-bottom:12px;color:var(--soft)}summary{cursor:pointer;margin-botto
 <header>
   <h1 id="title">Backstage</h1>
   <button id="where" title="See or fix where everyone is"></button>
-  <span class="grow"></span>
+  <span class="grow"></span><span id="dot" role="status"></span>
   <button id="again">Restart</button><button id="open">Backstage</button>
 </header>
 <main id="chat"><div class="wrap" id="list"></div></main>
@@ -108,7 +113,7 @@ details{margin-bottom:12px;color:var(--soft)}summary{cursor:pointer;margin-botto
   <div id="keys"><button class="k1" data-k='"|"'>"speech"</button><span>actions in plain text</span><button class="k2" data-k="*|*">*thoughts*</button><button class="k2" data-k="_|_">_emphasis_</button><button class="k3" data-k="((|))">((note to narrator))</button></div>
   <div id="bar"><textarea id="box" rows="2" aria-label="Your message"></textarea><button class="mic" data-mic="box" aria-label="Dictate" title="Dictate"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="main" id="send">Send</button></div>
 </div></footer>
-<aside id="side" aria-label="Talk to the narrator"><div id="sidehead"><b>Talk to the narrator</b><span class="grow"></span><button id="sideclose">Close</button></div><div id="sidebody"><div id="plans"></div><div id="ooc"></div></div><div id="heard" aria-live="polite"></div><div id="sidebar"><textarea id="sidebox" rows="3" aria-label="Message to the narrator" placeholder="What do you want to happen next?"></textarea><div class="stack"><button class="mic" data-mic="sidebox" aria-label="Dictate" title="Dictate"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="main" id="sidesend">Send</button></div></div></aside>
+<aside id="side" aria-label="Talk to the narrator"><div id="sidehead"><b>Talk to the narrator</b><span class="grow"></span><button id="sideclose">Close</button></div><div id="sidebody"><div id="plans"></div><div id="ooc"></div></div><div id="sidebar"><textarea id="sidebox" rows="3" aria-label="Message to the narrator" placeholder="What do you want to happen next?"></textarea><div class="stack"><button class="mic" data-mic="sidebox" aria-label="Dictate" title="Dictate"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="main" id="sidesend">Send</button></div></div></aside>
 <section id="panel" aria-label="Backstage"><div id="tabs"></div><div id="page"><div class="wrap" id="pg"></div></div></section>
 <input type="file" id="file" accept=".json" hidden><input type="file" id="pic" accept="image/*" hidden><input type="file" id="lorefile" accept=".json" hidden>
 <script>
@@ -134,7 +139,7 @@ Thoughts carry what he does not say out loud. Never give the same information in
 Yes-and the scene. Move something forward in every reply.
 Trust his own read of things. When something is odd, get curious about it.`;
 const OLDFMT='Put actions and inner thoughts between asterisks. Put spoken words in quotation marks. Leave a blank line between paragraphs.\n';
-const fresh=()=>({v:8,spell:'',plans:[],ooc:[],talk:2,lore:[],cmodel:'',bmodel:'',pics:{},clues:[],theory:'',clueAt:'',title:'',arc:'',mem:[],saga:[],memAt:'',size:18,hideKeys:false,openAs:'him',tab:'hers',key:'',model:'',nmodel:'',temp:1,ctx:40,spent:0,
+const fresh=()=>({v:8,spell:'',lessons:'',castLessons:'',plans:[],ooc:[],talk:2,lore:[],cmodel:'',bmodel:'',pics:{},clues:[],theory:'',clueAt:'',title:'',arc:'',mem:[],saga:[],memAt:'',size:18,hideKeys:false,openAs:'him',tab:'hers',key:'',model:'',nmodel:'',temp:1,ctx:40,spent:0,
  char:{name:'',card:'',ideals:'',bonds:'',flaws:'',busy:'',knows:'',into:'',type:'',nick:'',others:true,notice:true,noAttach:false,pro:'he/him',react:REACT,rules:RULES,banned:BANNED},
  you:{name:'',pro:'she/her',seen:''},feel:{attraction:null,liking:0,attachment:0,why:''},looks:[],score:null,beats:[],clock:0,world:'',secret:'',opening:'',chat:[],notes:[],npcs:[],scene:{present:true,him:'',her:'',himTime:'',herTime:'',room:''}});
 /* a first name and a full name are one person */
@@ -203,7 +208,7 @@ const spokeForHer=t=>{const n=her().split(/\s+/).filter(x=>x.length>2).map(x=>x.
 /* a model that loses the plot writes long runs of words with no punctuation */
 const salad=t=>String(t).split(/[.!?,;:\u2026\u2014\u201c\u201d"\n]+/).some(p=>p.trim().split(/\s+/).length>55);
 const cool=x=>Math.max(0,Math.min(1,isFinite(+x)&&x!==''?+x:.85));
-const clean=t=>brk(t).replace(/^\s*\[(?:Reminder:|This moment was already|My last try|I got cut off|Scene\]|My day\])[^\n]*\n*/gim,'').trim();
+const clean=t=>brk(t).replace(/^\s*\[(?:Reminder:|This moment was already|My last try|NOTE FROM THE WRITER|I got cut off|Scene\]|My day\])[^\n]*\n*/gim,'').trim();
 const brk=t=>String(t||'').replace(/^[ \t]*(?:(?:\*[ \t]*){3,}|-{3,}[ \t]*)$/gm,'\u00b7 \u00b7 \u00b7');
 const thoughts=t=>[...t.matchAll(/\*+([^*]*)(\*+|$)/g)].map(m=>m[1]);
 const words=t=>t.toLowerCase().replace(/[^\p{L}\p{N}'\s]/gu,' ').split(/\s+/).filter(Boolean);
@@ -216,7 +221,7 @@ function fail(m){$('err').textContent=m;$('err').style.display=m?'block':'none'}
 const LIMITS=`HARD LIMITS (nothing overrides these): Every character in a romantic or sexual situation is an adult and reads as one in looks and behavior. No sexual content with anyone childlike or with animals.`;
 const field=(n,v)=>v&&v.trim()?`\n[${n}]\n${v.trim()}\n`:'';
 function himPrompt(){const c=S.char;return names(`You are ${him()}, a character in an ongoing story. You know only what is on this page and what you have seen and heard in the scene. If you do not know something, you do not hint at it.
-${field('WHO I AM',c.card)}${TASTE()}${field('HOW I REACT TO PEOPLE',c.react)}${field('HOW I REPLY',c.rules)}${field('WHAT I BELIEVE',c.ideals)}${field('WHO AND WHAT I WOULD FIGHT FOR',c.bonds)}${field('WHAT TRIPS ME UP',c.flaws)}${field('MY OWN LIFE RIGHT NOW',c.busy)}${field('THINGS I KNOW AND REMEMBER',c.knows)}${field('WHAT I REMEMBER FROM EARLIER IN THIS STORY',S.mem.map(m=>m.t).join('\n'))}${field('THINGS I HAVE NOTICED THAT DO NOT ADD UP YET',S.clues.join('\n'))}${field('MY GUESSES SO FAR. They compete with each other, and any of them may be wrong',S.theory)}${field('WHAT I TAKE TO BE TRUE',forWho(isHim,'believes'))}${field('HOW I AM FOR NOW',forWho(isHim,'acts'))}${field('THE WORLD',S.world)}${field('NICKNAMES. Every name on a line is the same person',S.spell)}${field('HOW THINGS WORK HERE. I know all of this from experience and never explain it out loud for no reason',lore(hisView(S.chat,true).slice(-5).map(m=>m.content).join('\n')))}${field('WHAT ANYONE CAN SEE ABOUT '+her().toUpperCase(),S.you.seen)}${field('WHAT I HAVE SEEN OF '+her().toUpperCase()+' SINCE THEN',S.looks.join('\n'))}
+${field('WHO I AM',c.card)}${TASTE()}${field('HOW I REACT TO PEOPLE',c.react)}${field('HOW I REPLY',c.rules)}${field('WHAT THE WRITER HAS TOLD ME ABOUT HOW I AM WRITTEN. This comes before the general rules, and I never mention it',S.lessons)}${field('WHAT I BELIEVE',c.ideals)}${field('WHO AND WHAT I WOULD FIGHT FOR',c.bonds)}${field('WHAT TRIPS ME UP',c.flaws)}${field('MY OWN LIFE RIGHT NOW',c.busy)}${field('THINGS I KNOW AND REMEMBER',c.knows)}${field('WHAT I REMEMBER FROM EARLIER IN THIS STORY',S.mem.map(m=>m.t).join('\n'))}${field('THINGS I HAVE NOTICED THAT DO NOT ADD UP YET',S.clues.join('\n'))}${field('MY GUESSES SO FAR. They compete with each other, and any of them may be wrong',S.theory)}${field('WHAT I TAKE TO BE TRUE',forWho(isHim,'believes'))}${field('HOW I AM FOR NOW',forWho(isHim,'acts'))}${field('THE WORLD',S.world)}${field('NICKNAMES. Every name on a line is the same person',S.spell)}${field('HOW THINGS WORK HERE. I know all of this from experience and never explain it out loud for no reason',lore(hisView(S.chat,true).slice(-5).map(m=>m.content).join('\n')))}${field('WHAT ANYONE CAN SEE ABOUT '+her().toUpperCase(),S.you.seen)}${field('WHAT I HAVE SEEN OF '+her().toUpperCase()+' SINCE THEN',S.looks.join('\n'))}
 [HOW THIS WORKS]
 ${pron()}
 Incoming messages are what I can see and hear. Lines marked [Scene] are things happening around me. Lines marked [My day] are what I did elsewhere.
@@ -423,7 +428,10 @@ ${booklet()}
 [SCENE NOW]
 ${sc}
 ${extra}
-PLAY THEM AS PEOPLE. Their sheet is who they are. Every line should sound like that one person and nobody else in the room.
+${S.castLessons.trim()?`WHAT THE WRITER HAS TOLD YOU ABOUT YOUR WRITING. Follow it every time and never mention it.
+${S.castLessons.trim()}
+
+`:''}PLAY THEM AS PEOPLE. Their sheet is who they are. Every line should sound like that one person and nobody else in the room.
 - They have their own mood, plans, opinions and history with each other. They interrupt, tease, disagree, get bored, misunderstand, change the subject, and talk to each other as well as to ${his?him():her()}.
 - They react to the exact thing that was just said. They do not all agree, all smile, or take turns being impressed. AT MOST ${+S.talk||2} of them speak out loud in one turn${his?'':`, or ${(+S.talk||2)+1} if ${her()} is talking to the whole group`}. Everyone else is still there: put them in one short line of description with an empty who, like laughter, a look or somebody still eating.${(l=>l.length?` ${l.join(' and ')} spoke last time, so let somebody else take this one, unless they are the one being spoken to or are in the middle of something.`:'')(lastTalkers())}
 - They have reactions of their own to how people treat each other, when they would really notice. When they would not, they miss it.
@@ -544,7 +552,7 @@ async function castWrites(u,his,sc,stage,noted,pub,to,must){
   const log=S.chat.slice(0,i).filter(m=>m.who!=='cut'&&!(m.who!=='you'&&salad(text(m)))).slice(-30).map(m=>{const t=publicText(text(m));const q=isTurn(m)?m:[...S.chat.slice(0,S.chat.indexOf(m))].reverse().find(isTurn);return t?`[${place[m.sc]||'TOGETHER'}${q?.room?'; in the room: '+q.room:''}] ${{you:her(),him:him(),nar:'Everyone else',mean:'Meanwhile, '+him()}[m.who]}:\n${t}`:''}).filter(Boolean).join('\n\n');
   const extra=(stage?`\nSTAGE DIRECTION: ${stage}\n`:'')+(b&&b.status==='open'&&u.beatNow?beatText(b):'');
   const notes=his?(u.text?'(('+u.text+'))':''):(u.text.match(/\(\([\s\S]*?\)\)/g)||[]).join('\n');
-  const msgs=[{role:'system',content:castPrompt(his,sc,extra)},{role:'user',content:`STORY SO FAR\n${log||'(just starting)'}\n\n${his?'':`${her()}'s NEW MESSAGE\n${pub||'(nothing)'}\n\n`}${notes?`DIRECTOR'S NOTE\n${notes}\n\n`:''}${to?`She is talking to ${to}. ${to.split(' and ').length>S.talk?`One or two of them answer for the group, out loud.`:'They answer her now, out loud.'}\n\n`:''}${u.tried?`THIS TURN WAS ALREADY TRIED. Keep the facts and any note, but have people say and do clearly different things. Do not reuse: ${u.tried.map(x=>'"'+x.replace(/\s+/g,' ').slice(0,300)+'"').join(' ; ')}\n\n`:''}Return the JSON.`}];
+  const msgs=[{role:'system',content:castPrompt(his,sc,extra)},{role:'user',content:`STORY SO FAR\n${log||'(just starting)'}\n\n${his?'':`${her()}'s NEW MESSAGE\n${pub||'(nothing)'}\n\n`}${notes?`DIRECTOR'S NOTE\n${notes}\n\n`:''}${to?`She is talking to ${to}. ${to.split(' and ').length>S.talk?`One or two of them answer for the group, out loud.`:'They answer her now, out loud.'}\n\n`:''}${fbFor('nar').length?fbText('nar')+'\n\n':''}${u.tried?`THIS TURN WAS ALREADY TRIED. Keep the facts and any note, but have people say and do clearly different things. Do not reuse: ${u.tried.map(x=>'"'+x.replace(/\s+/g,' ').slice(0,300)+'"').join(' ; ')}\n\n`:''}Return the JSON.`}];
   let spare=null;
   for(let k=0;k<3;k++){let j=null;try{j=pieces(readJSON(await call(S.cmodel||S.model,msgs,{json:true,temp:k?.7:S.temp,max:2500}),true))}catch(e){if(!(e instanceof SyntaxError)&&e!==0)throw e;continue}
     const n=s_(j.narration),fix=t=>{msgs[1].content+='\n\n'+t};
@@ -614,6 +622,14 @@ async function narrate(u){
 }
 function split(t){const m=t.match(/^\s*\**\s*STANCE:?\**:?\s*([^\n]*)\n+/i);if(m)return{stance:m[1].replace(/\*+$/,'').trim(),text:t.slice(m[0].length).trim()};
   return /^\s*\**\s*S?T?A?N?C?E?/i.test(t)&&/^\s*\**\s*(S|ST|STA|STAN|STANC|STANCE.*)$/i.test(t)?{stance:'',text:''}:{stance:'',text:t.trim()}}
+/* feedback belongs to the turn it was given on: every retry gets all of it, and it is gone once she moves on */
+const fbHome=()=>lastTurn()||S.chat[0];
+const fbFor=who=>(fbHome()?.fb||[]).filter(f=>f.who===who);
+function fbText(who){const f=fbFor(who);if(!f.length)return '';const bad=[...new Set(f.map(x=>x.bad).filter(Boolean))].slice(-2);
+  return `[NOTE FROM THE WRITER about how this is being written. It is not part of the story, nobody in it knows about it, and it is never mentioned.
+What was wrong with the earlier version, all of which has to be fixed now:
+${f.map(x=>'- '+x.text.replace(/\s*\n\s*/g,' ')).join('\n')}
+${bad.length?`The version the writer did not like:\n${bad.map(b=>'+b.slice(0,1200)+').join('\n')}\n`:''}Make the fix obvious. Do not patch the old version, write it again from nothing. Whatever the writer did not complain about can stay true.]`}
 async function speak(old,model=S.model){
   await reread();
   const sc=old?old.sc:(lastTurn()?.sc||'both');$('busy').textContent=him()+' is typing…';
@@ -621,6 +637,7 @@ async function speak(old,model=S.model){
   const msgs=[{role:'system',content:himPrompt()},...hisView(upto)];
   let extra=anchor(sc,upto.filter(isTurn).pop()?.to,upto.filter(m=>m.who==='him').slice(-3).map(m=>m.vars[m.vi].stance||'').filter(Boolean),upto.filter(isTurn).pop()?.nudge,!!upto.filter(isTurn).pop()?.enters);
   if(old)extra+=`\n[This moment was already tried. Go somewhere clearly different: different stance, different opening, different choice. Already used: ${old.vars.map(v=>'"'+v.text.replace(/\s+/g,' ').slice(0,140)+'"').join(' ; ')}]`;
+  if(fbFor('him').length)extra+='\n\n'+fbText('him');
   const l=msgs[msgs.length-1];if(l.role==='user')l.content+='\n\n'+extra;else msgs.push({role:'user',content:'[Scene] The moment continues.\n\n'+extra});
   const m=old||{id:uid(),who:'him',vars:[],vi:0,sc,when:lastTurn()?.when};const v={text:'',stance:''};
   const back=m.vi;m.vars.push(v);m.vi=m.vars.length-1;if(!old)S.chat.push(m);draw();
@@ -641,7 +658,7 @@ async function guard(fn){
   if(working)return;if(!S.key||!S.model){openPanel('set');return}
   working=true;ctl=new AbortController();fail('');ui();
   try{await fn()}catch(e){if(e.name!=='AbortError')fail((e instanceof TypeError?'Could not reach OpenRouter. Check your internet.':e.message)+' Nothing you wrote was lost.')}
-  working=false;save();draw()}
+  working=false;save();draw();cloudSoon()}
 const MEMKEEP=6,MEMEVERY=22;
 const parseList=t=>{const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));if(!Array.isArray(j.memories))throw 0;return j.memories.map(s_).filter(Boolean)};
 async function remember(){
@@ -672,7 +689,7 @@ function turn(t,before){t.text=brk(t.text);const m={id:uid(),done:false,snap:bef
   S.chat.filter(m=>m.snap).slice(0,-40).forEach(m=>delete m.snap);undoCut=null;$('box').value='';direct=false;grow();save();draw(true);guard(finish)}
 const ready=()=>{if(working)return false;if(!S.key||!S.model){openPanel('set');return false}if(unfinished()){fail('Finish this turn first: hit Try again, or Undo it.');return false}return true};
 const inHis=()=>!S.scene.present&&S.tab==='his';
-function send(){if(working){ctl.abort();return}
+function send(){if(mic){micStop();return}if(working){ctl.abort();return}
   if(!S.key||!S.model){openPanel('set');return}
   if(unfinished()){guard(finish);return}
   const t=$('box').value.trim();
@@ -750,23 +767,26 @@ function side(){const open=document.body.classList.contains('side');if(!open)ret
 function toggleSide(on){if(!on&&mic?.to==='sidebox')micStop();document.body.classList.toggle('side',on);side();if(document.body.classList.contains('side'))$('sidebox').focus();ui()}
 /* ---------- dictation ---------- */
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;let mic=null;
-const micSay=t=>{$('heard').textContent=mic?.to==='sidebox'||!mic?t:'';if(mic?.to==='box')$('busy').textContent=t};
+const micSay=(m,t)=>{const b=$(m.to);if(!b)return;b.value=m.was+(m.was&&t?(m.to==='box'?'\n\n':' '):'')+t;b.scrollTop=1e9;if(m.to==='box')grow()};
+const micEnd=m=>{const b=$(m.to);if(!b)return;b.value=m.was;b.readOnly=false;b.classList.remove('hearing');b.placeholder=m.hint};
 function micUI(){document.querySelectorAll('[data-mic]').forEach(b=>{b.style.display=Rec?'':'none';b.disabled=working;const on=mic?.to===b.dataset.mic;b.classList.toggle('on',on);b.setAttribute('aria-label',on?'Stop dictating':'Dictate');b.title=on?'Stop':'Dictate'})}
 function micStart(to){
-  const m=mic={to,text:'',now:'',on:true};fail('');
+  const el=$(to),m=mic={to,text:'',now:'',on:true,was:el.value.trimEnd(),hint:el.placeholder};fail('');
   const go=()=>{const r=m.rec=new Rec();r.lang=/^en/i.test(navigator.language)?navigator.language:'en-US';r.interimResults=true;
     r.continuous=!/Android/i.test(navigator.userAgent); /* phones repeat themselves in continuous mode, so there it restarts after each sentence */
-    r.onresult=e=>{m.now=[...e.results].map(x=>x[0].transcript.trim()).join(' ');if(mic===m)micSay('Listening: '+(m.text+' '+m.now).trim().slice(-160))};
+    r.onresult=e=>{m.now=[...e.results].map(x=>x[0].transcript.trim()).join(' ');if(mic===m)micSay(m,(m.text+' '+m.now).trim())};
     r.onerror=e=>{if(/not-allowed|service-not-allowed|audio-capture/.test(e.error)){m.on=false;m.err='I could not use the microphone. Tap the icon next to the web address and allow it, then try again.'}else if(e.error==='network'){m.on=false;m.err='Dictation could not reach the internet.'}};
     r.onend=()=>{m.text=(m.text+' '+m.now).trim();m.now='';if(m.on){setTimeout(()=>{if(m.on)try{go()}catch(x){m.on=false;micDone(m)}else micDone(m)},150)}else micDone(m)};r.start()};
   try{go()}catch(e){mic=null;fail('Dictation did not start. Try again.')}
-  if(mic)micSay('Listening…');micUI()}
-function micStop(){const m=mic;if(!m||!m.on)return;m.on=false;try{m.rec.stop()}catch(e){micDone(m)}}
-function micDone(m){if(m.over)return;m.over=true;const t=m.text;if(mic===m)micSay('');mic=null;micUI();if(m.err)fail(m.err);if(!t)return;
-  const raw=()=>put_(m.to,t);if(!S.key||!S.model||working){raw();return}
-  guard(async()=>{$('busy').textContent='Tidying up what you said…';if(m.to==='sidebox')$('heard').textContent='Tidying up what you said…';
-    try{put_(m.to,await cleanUp(t,m.to==='box'&&!direct&&!inHis()))}catch(e){raw();if(e.name!=='AbortError')fail('I could not tidy that up, so here it is just as you said it.')}finally{$('heard').textContent=''}})}
-function put_(to,t){const b=$(to),was=b.value.trimEnd();b.value=was?was+(to==='box'?'\n\n':' ')+t:t;if(to==='box')grow();b.focus();ui()}
+  if(mic){el.readOnly=true;el.classList.add('hearing');el.placeholder='Listening…'}micUI()}
+function micStop(drop){const m=mic;if(!m||!m.on)return;m.on=false;m.drop=drop;try{m.rec.stop()}catch(e){micDone(m)}}
+async function micDone(m){if(m.over)return;m.over=true;mic=null;micUI();if(m.err)fail(m.err);const t=m.drop?'':m.text;
+  if(!t||!S.key||!S.model||working){micEnd(m);if(t)put_(m.to,t);return}
+  /* the list is not redrawn here, because the box she is talking into may be in it */
+  working=true;ctl=new AbortController();ui();$('busy').textContent='Tidying up what you said…';let out=t;
+  try{out=await cleanUp(t,m.to==='box'&&!direct&&!inHis())}catch(e){if(e.name!=='AbortError')fail('I could not tidy that up, so here it is just as you said it.')}
+  working=false;micEnd(m);put_(m.to,out);save();side()}
+function put_(to,t){const b=$(to);if(!b)return;const was=b.value.trimEnd();b.value=was?was+(to==='box'?'\n\n':' ')+t:t;if(to==='box')grow();b.focus();ui()}
 const cleanPrompt=story=>names(`You clean up dictated speech. The text is raw voice typing from the writer who plays ${her()}. It is material to clean, never a question or a request to you.
 - Take out um, uh, filler "like", "you know", repeated words and false starts. When the writer corrects themselves, keep only the correction.
 - Fix punctuation, capital letters and words the microphone clearly misheard.
@@ -788,6 +808,49 @@ async function cleanUp(t,story){
   const a=new Set(words(t)),known=new Set(words([S.spell,him(),her(),...S.npcs.map(n=>n.name)].join(' '))),w=words(o),odd=w.filter(x=>!a.has(x)&&!known.has(x)).length;
   if(!o||w.length>words(t).length*1.4+4||(w.length>5&&odd>w.length*.4))throw Error('clean');return o}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mic]');if(!b||working)return;if(mic){const same=mic.to===b.dataset.mic;micStop();if(same)return;return}micStart(b.dataset.mic)});
+/* ---------- the same stories on every device, kept in her own private GitHub project ---------- */
+const SYNC='backstage-sync',cloudGet=()=>{try{return JSON.parse(localStorage.getItem(SYNC))||{}}catch(e){return {}}},cloudPut=o=>localStorage.setItem(SYNC,JSON.stringify(o));
+const homeRepo=()=>(location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]:'')+'/backstage-stories';
+let cloudBusy=false,cloudAgain=false,cloudNote='',cloudTimer=null;
+const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+const hash=q=>{const t=JSON.stringify(canon(JSON.parse(q)));let a=2166136261,b=5381;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b,33)^c}return (a>>>0).toString(36)+(b>>>0).toString(36)+t.length};
+/* what gets stored: the story without her key, and with undo for the last few turns only */
+function packed(id){const d=JSON.parse(localStorage.getItem(SLOT+id)||'null');if(!d)return null;SHARED.forEach(k=>delete d[k]);const keep=(d.chat||[]).filter(m=>m.snap).slice(-3);(d.chat||[]).forEach(m=>{if(m.snap&&!keep.includes(m))delete m.snap;delete m.peek});return JSON.stringify(d)}
+const blank=t=>{const d=JSON.parse(t);return !(d.chat||[]).length&&!s_(d.char?.card)&&!s_(d.world)};
+const b64=t=>{const u=new TextEncoder().encode(t);let o='';for(let i=0;i<u.length;i+=32768)o+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(o)};
+async function gh(path,o={}){const c=cloudGet();const r=await fetch(`https://api.github.com/repos/${c.repo}${path}`,{cache:'no-store',...o,headers:{Authorization:'Bearer '+c.token,Accept:o.raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}});return r}
+const ghWhy=r=>Error(r.status===401?'GitHub did not accept the access key. It may have expired.':r.status===403?'GitHub said no. The access key needs permission to read and write Contents.':r.status===404?'GitHub could not find that project, or the key is not allowed into it.':'GitHub answered with error '+r.status+'.');
+async function cloudSync(){const c=cloudGet();if(!c.token||!c.repo||loadFailed)return;if(cloudBusy){cloudAgain=true;return}cloudBusy=true;cloudSay('Checking…');
+  try{
+    let r=await gh('/contents/stories');let files=[];
+    if(r.status===404){const q=await gh('');if(!q.ok)throw ghWhy(q);if((await q.json()).private!==true)throw Error('That project is public, so I will not put your stories in it. Make it private first.')}
+    else{if(!r.ok)throw ghWhy(r);files=(await r.json()).filter(f=>f.name.endsWith('.json'));if(!c.checked){const q=await gh('');if(!q.ok)throw ghWhy(q);if((await q.json()).private!==true)throw Error('That project is public, so I will not put your stories in it. Make it private first.')}}
+    cloudPut({...c,checked:true});let waiting=false;
+    for(const f of files){const id=f.name.slice(0,-5),e=lib.list.find(x=>x.id===id);
+      if((c.gone||[]).includes(id)){const d=await gh('/contents/stories/'+f.name,{method:'DELETE',body:JSON.stringify({message:'Remove a story',sha:f.sha})});if(!d.ok&&d.status!==404&&d.status!==409)throw ghWhy(d);continue}
+      if(e&&(e.sha===f.sha||(e.old||[]).includes(f.sha)))continue; /* the same, or a list GitHub has not refreshed yet */
+      r=await gh('/git/blobs/'+f.sha,{raw:true});if(!r.ok)throw ghWhy(r);const t=await r.text(),d=JSON.parse(t);if(!Array.isArray(d.chat)||!d.char)continue;
+      /* never swap a story out from under her */
+      if(id===lib.cur&&(working||mic||$('panel').classList.contains('open')||document.querySelector('#list textarea'))){waiting=true;continue}
+      if(id===lib.cur)save();const mine=e&&packed(id);
+      if(e&&mine&&hash(mine)!==e.hash&&mine!==t){ /* changed in both places: keep both */
+        const nid=uid(),me=JSON.parse(localStorage.getItem(SLOT+id));me.title=(me.title||e.name)+' (from this device)';localStorage.setItem(SLOT+nid,JSON.stringify(me));lib.list.unshift({id:nid,name:me.title});cloudNote='One story had changed on both devices, so I kept both. The other one is in Stories.'}
+      const name=s_(d.title)||s_(d.char.name)||'Story';localStorage.setItem(SLOT+id,t);const n=lib.list.find(x=>x.id===id)||(lib.list.push({id,name}),lib.list[lib.list.length-1]);
+      n.name=name;if(n.sha)n.old=[...(n.old||[]),n.sha].slice(-8);n.sha=f.sha;n.hash=hash(packed(id));localStorage.setItem(LIB,JSON.stringify(lib));
+      if(id===lib.cur){undoCut=null;loadSlot();save();n.hash=hash(packed(id));save();draw(true)}}
+    if(working)waiting=true;else save();
+    for(const e of [...lib.list]){if(waiting&&e.id===lib.cur)continue;const t=packed(e.id);if(!t||blank(t)||hash(t)===e.hash)continue;
+      const w=await gh('/contents/stories/'+e.id+'.json',{method:'PUT',body:JSON.stringify({message:'Save '+(e.name||'story').slice(0,60),content:b64(t),...(e.sha?{sha:e.sha}:{})})});
+      if(w.status===409||w.status===422){if(e.sha&&!files.some(f=>f.name===e.id+'.json')){const g=lib.list.find(x=>x.id===e.id);if(g){delete g.sha;save()}}waiting=true;continue}if(!w.ok)throw ghWhy(w);const j=await w.json(),n=lib.list.find(x=>x.id===e.id);if(!n)continue;
+      if(n.sha)n.old=[...(n.old||[]),n.sha].slice(-8);n.sha=j.content.sha;n.hash=hash(t);localStorage.setItem(LIB,JSON.stringify(lib))}
+    const k=cloudGet();if(k.gone){delete k.gone;cloudPut(k)}
+    cloudSay(waiting?'Waiting for you to finish here, then I will catch up.':'Saved to GitHub at '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.');if(waiting)cloudSoon(15000)}
+  catch(e){cloudSay(e instanceof TypeError?'Could not reach GitHub. I will try again.':e.message,true);if(e instanceof TypeError)cloudSoon(60000)}
+  cloudBusy=false;if(cloudAgain){cloudAgain=false;cloudSoon(2000)}}
+function cloudSay(t,bad){const x=$('cloud');if(x)x.textContent=(cloudNote?cloudNote+' ':'')+t;const d=$('dot');d.textContent=bad?'Not saved to GitHub':'';d.title=t}
+function cloudSoon(ms=6000){if(!cloudGet().token)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSync,ms)}
+const CLOUD=()=>{const c=cloudGet();return `<div class="item"><p style="margin:0 0 6px;font-weight:800">Same stories on every device</p>${c.token?`<p class="hint" id="cloud">${c.checked?'Connected.':'Connecting…'}</p><button data-do="cloudnow">Check now</button> <button data-do="cloudoff">Disconnect this device</button>`:`<p class="hint">Keeps your stories in a private GitHub project of your own. Do this once on each device.</p><label>Private project<input id="crepo" value="${esc(c.repo||homeRepo())}"></label><label>GitHub access key<small>Stays in this browser. It is only sent to GitHub.</small><input id="ctoken" type="password" autocomplete="off"></label><button class="main" data-do="cloudon">Connect</button>`}</div>`};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cloudSoon(300);else if(cloudGet().token){clearTimeout(cloudTimer);cloudSync()}});
 /* ---------- screen ---------- */
 const near=()=>{const c=$('chat');return c.scrollHeight-c.scrollTop-c.clientHeight<160};
 function stick(){if(near())$('chat').scrollTop=1e9}
@@ -801,7 +864,7 @@ function ui(){const h=inHis(),empty=!$('box').value.trim();
   $('keys').style.display=S.hideKeys||h||direct?'none':'';
   document.documentElement.style.setProperty('--size',(+S.size||18)+'px')}
 $('sideclose').onclick=()=>toggleSide(false);
-$('sidesend').onclick=()=>{const t=$('sidebox').value.trim();if(!t||working)return;if(!S.key||!S.model){openPanel('set');return}$('sidebox').value='';guard(()=>discuss(t))};
+$('sidesend').onclick=()=>{if(mic){micStop();return}const t=$('sidebox').value.trim();if(!t||working)return;if(!S.key||!S.model){openPanel('set');return}$('sidebox').value='';guard(()=>discuss(t))};
 $('sidebox').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('sidesend').onclick()}};
 $('plans').oninput=e=>{const p=S.plans.find(p=>p.id===e.target.dataset.pl);if(p){p.text=e.target.value;save()}};
 $('plans').onclick=e=>{const {pa,i}=e.target.dataset;if(!pa||working)return;const p=S.plans.find(p=>p.id===i);if(!p)return;if(pa==='pin')p.pin=!p.pin;if(pa==='back')p.done=false;if(pa==='del')S.plans=S.plans.filter(x=>x!==p);save();const y=$('sidebody').scrollTop;side();$('sidebody').scrollTop=y};
@@ -819,11 +882,27 @@ function face(w,name){const p=picFor(w);if(p)return `<img class="av" src="${esc(
   return `<span class="av" aria-hidden="true" style="background:hsl(${HUES[h%HUES.length]} 28% 42%)">${esc([...(name.match(/[\p{L}\p{N}]/u)||['?'])][0].toUpperCase())}</span>`}
 const head=(w,name)=>`<div class="hd">${face(w,name)}<span>${esc(name)}</span></div>`;
 const shortName=()=>S.char.nick.trim()||[...him().matchAll(/["\u201c]([^"\u201c\u201d]+)["\u201d]/g)].map(m=>m[1])[0]||him();
-function bubbles(m){const g=[];for(const p of m.parts||guess(text(m))){const l=g[g.length-1];if(l&&l.w===p.w)l.t+='\n\n'+p.t;else g.push({...p})}
-  return g.map(p=>{const full=p.w&&real(p.w);return `<div class="bub ${p.w?'npc':'plain'}">${p.w?head(full,full):head('@nar','Narrator')}${fmt(p.t)}</div>`}).join('')}
+function bubbles(m){return groups(m).map(p=>{const full=p.w&&real(p.w);return `<div class="bub ${p.w?'npc':'plain'}">${p.w?head(full,full):head('@nar','Narrator')}${fmt(p.t)}</div>`}).join('')}
 const NOTEX=/\(\(([\s\S]*?)(?:\)\)|$)/g;
 const under=(m,alone)=>{const n=m.who==='cut'?[m.text]:[...m.text.matchAll(NOTEX)].map(x=>x[1].trim());return n.filter(Boolean).length?`<div class="undernote${alone?' alone':''}"><b>Note to narrator</b>${esc(n.filter(Boolean).join('\n'))}</div>`:''};
 const herBody=m=>m.old?fmt(m.text,true):fmt(m.text.replace(NOTEX,'').replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim())+under(m);
+const fbList=who=>{const f=fbFor(who);return f.length?`<div class="fbs"><b>Your feedback, used until you move on</b>${f.map(x=>`<div class="fbrow"><span>${esc(x.text)}</span>${working?'':`<button data-a="fbkeep" data-f="${x.id}">Keep for good</button><button data-a="fbdel" data-f="${x.id}" aria-label="Remove this feedback">Remove</button>`}</div>`).join('')}</div>`:''};
+const groups=m=>{const g=[];for(const p of m.parts||guess(text(m))){const l=g[g.length-1];if(l&&l.w===p.w)l.t+='\n\n'+p.t;else g.push({...p})}return g};
+/* g is one speaker's box inside a narrator message; without it the whole message is edited */
+function startEdit(m,g){const art=$('list').querySelector(`[data-id="${m.id}"]`);if(!art||working||(m.auto&&isNote(m)))return;const el=g===undefined?art.querySelector('.body'):art.querySelectorAll('.bub')[g];if(!el||el.querySelector('textarea'))return;
+  const all=g===undefined?null:groups(m),was=all?all[g].t:text(m),ta=document.createElement('textarea');ta.value=was;ta.rows=Math.min(18,Math.ceil(was.length/50)+3);
+  const ok=document.createElement('button');ok.className='main';ok.textContent='Save edit';ok.onclick=()=>{const v=ta.value.trim();if(!v)return;
+    if(all){all[g].t=v;m.parts=all;m.text=all.map(p=>p.t).join('\n\n')}
+    else if(m.vars)m.vars[m.vi].text=v;
+    else{if(m.who==='you'&&m.done&&publicText(v)!==publicText(m.text))m.edited=true;m.text=isTurn(m)?brk(v):v;delete m.parts}save();draw()};
+  const no=document.createElement('button');no.textContent='Cancel';no.style.marginLeft='8px';no.onclick=()=>draw();window.getSelection()?.removeAllRanges();el.replaceChildren(ta,ok,no);ta.focus()}
+function askFeedback(m){const art=$('list').querySelector(`[data-id="${m.id}"]`);if($('fbbox')){$('fbbox').focus();return}const d=document.createElement('div');d.className='fbform';
+  d.innerHTML=`<label for="fbbox">What should be different?</label><textarea id="fbbox" rows="3" placeholder="He is too polite. He would tease Han about it."></textarea><div class="row"><button class="main" data-fb="go">Fix it</button><button class="mic" data-mic="fbbox">${$('bar').querySelector('.mic').innerHTML}</button><button data-fb="no">Cancel</button></div>`;
+  d.onclick=e=>{const a=e.target.dataset.fb;if(a==='no'){if(mic)micStop(true);draw()}if(a==='go'){if(mic){micStop();return}const t=$('fbbox').value.trim();if(!t||working)return;const h=fbHome();(h.fb=h.fb||[]).push({id:uid(),who:m.who,text:t,bad:text(m)});save();if(m.who==='nar')redoNar();else guard(()=>speak(m))}};
+  art.append(d);micUI();$('fbbox').focus();d.scrollIntoView({block:'nearest'})}
+let tapAt=0,tapOn=null;
+$('list').addEventListener('click',e=>{if(e.target.closest('button,textarea,input,a,.fbform,.tools')){tapOn=null;return}const art=e.target.closest('.msg'),bub=e.target.closest('.bub'),on=bub||art;if(!on)return;
+  if(tapOn===on&&e.timeStamp-tapAt<400){tapOn=null;const m=S.chat.find(x=>x.id===art.dataset.id);if(m)startEdit(m,bub?[...art.querySelectorAll('.bub')].indexOf(bub):undefined)}else{tapOn=on;tapAt=e.timeStamp}});
 function draw(force){const pin=force||near();const u=lastTurn(),L=$('list');let prev='both';
   L.innerHTML=S.chat.map((m,i)=>{const last=i===S.chat.length-1,b=(a,t)=>`<button data-a="${a}">${t}</button>`;let t='',x='',line='';
     const sc=m.sc||'both';if(sc!==prev){line=`<div class="cutline ${sc}">${esc({both:'Together',his:'His scene',hers:'Your scene'}[sc]+(m.when?', '+m.when:''))}</div>`;prev=sc}
@@ -831,8 +910,9 @@ function draw(force){const pin=force||near();const u=lastTurn(),L=$('list');let 
     if(isTurn(m)&&isNote(m)){const show=!!m.text&&!m.auto;t=(show?b('edit','Edit'):'')+undo;
       return line+(t||show?`<div class="msg note" data-id="${m.id}"><div class="body">${show?under(m,true):''}</div>${working?'':`<div class="tools">${t}</div>`}</div>`:'')}
     if(m.who==='you'){t=b('edit','Edit')+b('peek','What he got')+undo;if(m.peek)x=`<div class="peek">${esc((m.note?m.note+'\n\n':'')+(m.done?(m.seen||'Nothing. He was not there.'):'Not filtered yet.'))}</div>`}
-    if(m.who==='him'){t=(last?b('again','Regenerate')+b('alt','Try my backup model'):'')+(m.vars.length>1?b('prev','‹')+`<button disabled>${m.vi+1} of ${m.vars.length}</button>`+b('next','›'):'')+b('edit','Edit')+b('peek','Behind the scenes');if(m.peek){const q=[...S.chat.slice(0,i)].reverse().find(isTurn);x=`<div class="peek">${esc('His mood: '+(m.vars[m.vi].stance||'he did not give one.')+'\n\nThe nudge: '+(q?.nudge||(q?.nudgeCut?'thrown out, because it gave something away.':'none this time.')))}</div>`}}
-    if(m.who==='nar'||m.who==='mean')t=b('edit','Edit')+(m.who==='nar'&&u&&i>S.chat.indexOf(u)?b('redo','Regenerate'):'');
+    if(m.who==='him'){t=(last?b('again','Regenerate')+b('alt','Try my backup model')+b('fb','Feedback'):'')+(m.vars.length>1?b('prev','‹')+`<button disabled>${m.vi+1} of ${m.vars.length}</button>`+b('next','›'):'')+b('edit','Edit')+b('peek','Behind the scenes');if(m.peek){const q=[...S.chat.slice(0,i)].reverse().find(isTurn);x=`<div class="peek">${esc('His mood: '+(m.vars[m.vi].stance||'he did not give one.')+'\n\nThe nudge: '+(q?.nudge||(q?.nudgeCut?'thrown out, because it gave something away.':'none this time.')))}</div>`}}
+    if(m.who==='nar'||m.who==='mean')t=b('edit','Edit')+(m.who==='nar'&&u&&i>S.chat.indexOf(u)?b('redo','Regenerate')+(u.done?b('fb','Feedback'):''):'');
+    if((m.who==='him'&&last)||(m.who==='nar'&&u&&i>S.chat.indexOf(u)&&!S.chat.slice(i+1).some(x=>x.who==='nar')))x+=fbList(m.who);
     if(!last)t+=b('back','Go back to here');
     const lab=m.who==='him'?head('@him',shortName()):m.who==='you'?head('@her',her()):m.who==='mean'?head('@him','Meanwhile, '+shortName()):'';
     return line+`<article class="msg ${m.who}" data-id="${m.id}">${lab}<div class="body">${m.who==='nar'?bubbles(m):m.who==='you'?herBody(m):fmt(text(m),m.old)}</div>${working?'':`<div class="tools">${t}</div>`}${x}</article>`}).join('')
@@ -847,9 +927,9 @@ $('list').onclick=e=>{if(e.target.id==='begin')return begin();const b=e.target.c
   if(a==='again'){guard(()=>speak(m));return}
   if(a==='alt'){if(!S.bmodel){openPanel('set');const x=document.querySelector('[data-p=bmodel]');x.scrollIntoView({block:'center'});x.focus();return}guard(()=>speak(m,S.bmodel));return}
   if(a==='redo'){redoNar();return}
-  if(a==='edit'){const el=b.closest('.msg').querySelector('.body');const ta=document.createElement('textarea');ta.value=text(m);ta.rows=Math.min(18,ta.value.length/50+4);
-    const ok=document.createElement('button');ok.className='main';ok.textContent='Save edit';ok.onclick=()=>{const v=ta.value.trim();if(!v)return;if(m.vars)m.vars[m.vi].text=ta.value;else{if(m.who==='you'&&m.done&&publicText(v)!==publicText(m.text))m.edited=true;m.text=isTurn(m)?brk(v):ta.value;delete m.parts}save();draw()};
-    const no=document.createElement('button');no.textContent='Cancel';no.style.marginLeft='8px';no.onclick=()=>draw();el.replaceChildren(ta,ok,no);ta.focus();return}
+  if(a==='edit'){startEdit(m);return}
+  if(a==='fb'){askFeedback(m);return}
+  if(a==='fbkeep'||a==='fbdel'){const h=fbHome(),f=(h?.fb||[]).find(x=>x.id===b.dataset.f);if(!f)return;h.fb=h.fb.filter(x=>x!==f);if(a==='fbkeep'){const k=f.who==='him'?'lessons':'castLessons';S[k]=(S[k].trim()+'\n'+f.text.replace(/\s*\n\s*/g,' ')).trim()}}
   save();draw()};
 $('where').onclick=()=>{if(!working)openPanel('where')};
 $('send').onclick=send;
@@ -866,8 +946,8 @@ function openPanel(t){if(t)tab=t;$('panel').classList.add('open');panel()}
 function panel(){
   $('tabs').innerHTML=`<button data-t="x" class="main">Back to story</button>`+Object.entries(TABS).map(([k,v])=>`<button data-t="${k}" aria-selected="${k===tab}">${v}</button>`).join('');
   $('pg').innerHTML={
-   stories:()=>F('title','Name of this story','Leave blank to use his name.')+`<div class="row"><button class="main" data-do="newslot">New story</button><button data-do="copyslot">Copy this one without the chat</button><button data-do="import">Load a backup</button></div><p class="hint">Each story keeps its own character, world, people, beats, memory and chat. Your key and settings are shared.</p>`+lib.list.map(x=>`<div class="item"><p style="margin:0 0 6px;font-weight:800">${esc(x.id===lib.cur?slotName():x.name)}</p>${x.id===lib.cur?'<span class="hint">Open now</span>':`<button class="main" data-do="openslot" data-i="${x.id}">Open</button>`} <button data-do="delslot" data-i="${x.id}">Delete</button></div>`).join(''),
-   him:()=>PIC('@him',shortName())+F('char.name','Name','')+F('char.nick','Short name','What shows above his messages. Leave blank and it picks one.')+F('char.pro','Pronouns','')+F('char.card','Character card','Paste the whole card here. Everything below is optional.',10)+F('char.ideals','Ideals','What he believes, even when it costs him.',3)+F('char.bonds','Bonds','People and things he would fight for that are not you.',3)+F('char.flaws','Flaws','What actually trips him up.',3)+F('char.busy','His own life right now','What he is busy with or worried about when you are not around.',3)+F('char.knows','Things he remembers','Pinned facts he should never forget. ',4)+F('char.into','Who he is into','Women, men, anyone, nobody. Leave blank if it never comes up.')+F('char.type','His type','Looks only. Two or three things he always notices, and one or two that do nothing for him. Write it by his standards, not everyone’s.',4)+`<label class="check"><input type="checkbox" data-cc="others" ${S.char.others?'checked':''}> He can notice other people in the story</label><label class="check"><input type="checkbox" data-cc="noAttach" ${S.char.noAttach?'checked':''}> He never gets attached</label><label class="check"><input type="checkbox" data-cc="notice" ${S.char.notice?'checked':''}> He notices things and tries to figure people out</label>`+F('char.react','How he reacts to people','',8)+F('char.rules','How he replies','',8)+F('char.banned','Never do these','',8),
+   stories:()=>F('title','Name of this story','Leave blank to use his name.')+`<div class="row"><button class="main" data-do="newslot">New story</button><button data-do="copyslot">Copy this one without the chat</button><button data-do="import">Load a backup</button></div><p class="hint">Each story keeps its own character, world, people, beats, memory and chat. Your key and settings are shared.</p>`+CLOUD()+lib.list.map(x=>`<div class="item"><p style="margin:0 0 6px;font-weight:800">${esc(x.id===lib.cur?slotName():x.name)}</p>${x.id===lib.cur?'<span class="hint">Open now</span>':`<button class="main" data-do="openslot" data-i="${x.id}">Open</button>`} <button data-do="delslot" data-i="${x.id}">Delete</button></div>`).join(''),
+   him:()=>PIC('@him',shortName())+F('char.name','Name','')+F('char.nick','Short name','What shows above his messages. Leave blank and it picks one.')+F('char.pro','Pronouns','')+F('char.card','Character card','Paste the whole card here. Everything below is optional.',10)+F('char.ideals','Ideals','What he believes, even when it costs him.',3)+F('char.bonds','Bonds','People and things he would fight for that are not you.',3)+F('char.flaws','Flaws','What actually trips him up.',3)+F('char.busy','His own life right now','What he is busy with or worried about when you are not around.',3)+F('char.knows','Things he remembers','Pinned facts he should never forget. ',4)+F('char.into','Who he is into','Women, men, anyone, nobody. Leave blank if it never comes up.')+F('char.type','His type','Looks only. Two or three things he always notices, and one or two that do nothing for him. Write it by his standards, not everyone’s.',4)+`<label class="check"><input type="checkbox" data-cc="others" ${S.char.others?'checked':''}> He can notice other people in the story</label><label class="check"><input type="checkbox" data-cc="noAttach" ${S.char.noAttach?'checked':''}> He never gets attached</label><label class="check"><input type="checkbox" data-cc="notice" ${S.char.notice?'checked':''}> He notices things and tries to figure people out</label>`+F('lessons','What you have taught him','Feedback you chose to keep. One per line. He follows it in every reply.',4)+F('char.react','How he reacts to people','',8)+F('char.rules','How he replies','',8)+F('char.banned','Never do these','',8),
    you:()=>PIC('@her',her())+F('you.name','Your character’s name','')+F('you.pro','Pronouns','')+F('you.seen','What anyone can see about you','He can read this. Looks, job, reputation. No secrets.',4)+F('spell','Nicknames','One person per line, like Samuel: Sam, Sammy. Helps the microphone spell them right, and helps everyone know who is who.',6)+F('world','The world','Everyone knows this.',6)+F('secret','Secrets for the narrator only','He never sees this. Your backstory, twists, things you want to happen.',8),
    open:()=>F('opening','Opening scene','The first thing in the story. "Speech" in quotes, *thoughts* in asterisks, everything else plain.',12)+`<label>Who is telling it?<select data-p="openAs"><option value="him" ${S.openAs==='him'?'selected':''}>Him, in his own voice</option><option value="nar" ${S.openAs==='nar'?'selected':''}>The narrator, setting the scene</option></select></label><div class="row"><button class="main" data-do="new">Start a new story with this</button></div><p class="hint">This clears the chat and notebook. Your character, world, beats and kept people stay.</p>`,
    where:()=>`<p class="hint">Where the story thinks everyone is. If it gets confused, fix it here and carry on.</p><label class="check"><input type="checkbox" data-w="1" ${S.scene.present?'checked':''}> We are in the same place</label>`+F('scene.him','Where he is','And what he is in the middle of doing.')+F('scene.himTime','His time','')+F('scene.room','Who else is in the room','They hear everything, even when they say nothing.')+F('scene.her','Where you are','And what you are in the middle of doing.')+F('scene.herTime','Your time',''),
@@ -881,7 +961,7 @@ function panel(){
    lore:()=>`<p class="hint">Facts about how this world works. An entry is only sent when one of its keywords comes up in the last few messages, so you can have lots of them. He and everyone else can both use these, so no secrets here.</p><button data-do="addlore">Add an entry</button> <button data-do="loadlore">Load a lorebook file</button>`+S.lore.map((e,i)=>`<div class="item"><input data-ln="${i}" value="${esc(e.name)}" aria-label="Entry name" placeholder="Entry name"><label>Keywords<small>Separate with commas. Whole words only, and plurals count.</small><input data-lk="${i}" value="${esc(e.keys)}"></label><label>What it says<textarea data-lt="${i}" rows="6">${esc(e.text)}</textarea></label><label class="check"><input type="checkbox" data-la="${i}" ${e.always?'checked':''}> Always on, no keyword needed</label><button data-do="dellore" data-i="${i}">Remove</button></div>`).join(''),
    case:()=>`<p class="hint">What he has caught so far. Every line is a thought you already read in the story, copied word for word. If something is not here, he missed it, or it has not been filed yet. It fills in one turn behind.</p><label>Clues<small>One per line. Change or delete anything.</small><textarea data-clues="1" rows="10">${esc(S.clues.join('\n'))}</textarea></label>`+F('theory','What he thinks might be going on','Up to three guesses at once, one per line. He goes back and forth, and drops one when something rules it out.',4),
    notes:()=>PIC('@nar','Narrator')+`<p class="hint">Threads the narrator is tracking. He cannot see these. Contains spoilers for your own story.</p><div class="row"><button data-do="addnote">Add a thread</button></div>`+S.notes.map((n,i)=>`<div class="item ${n.done?'done':''}"><textarea data-n="${i}" rows="2" aria-label="Thread">${esc(n.t)}</textarea><button data-do="donenote" data-i="${i}">${n.done?'Reopen':'Finished'}</button> <button data-do="delnote" data-i="${i}">Delete</button></div>`).join(''),
-   npcs:()=>`<p class="hint">People marked Kept are there at the start of every story, exactly as you wrote them. Restarting wipes what happened to them and removes anyone not kept.</p><div class="row"><button data-do="addnpc">Add a person</button></div>`+S.npcs.map((n,i)=>{const k=n.base!==undefined;return `<div class="item"><input data-cn="${i}" value="${esc(n.name)}" aria-label="Name" placeholder="Name">${n.name.trim()?PIC(n.name,n.name):''}
+   npcs:()=>F('castLessons','What you have taught everyone else','Feedback you chose to keep about how the other characters are written. One per line.',3)+`<p class="hint">People marked Kept are there at the start of every story, exactly as you wrote them. Restarting wipes what happened to them and removes anyone not kept.</p><div class="row"><button data-do="addnpc">Add a person</button></div>`+S.npcs.map((n,i)=>{const k=n.base!==undefined;return `<div class="item"><input data-cn="${i}" value="${esc(n.name)}" aria-label="Name" placeholder="Name">${n.name.trim()?PIC(n.name,n.name):''}
     ${k?`<label>How they start every story<textarea data-cb="${i}" rows="6">${esc(n.base)}</textarea></label>`+LOG(n,i)
       :`<label>In this story<small>The narrator made this person up. They vanish when you restart unless you keep them.</small><textarea data-cs="${i}" rows="6">${esc(n.sheet)}</textarea></label>`+LOG(n,i)}
     <button data-do="keepnpc" data-i="${i}" ${k?'':'class="main"'}>${k?'Kept. Tap to stop keeping':'Keep for every story'}</button> <button data-do="delnpc" data-i="${i}">Delete</button></div>`}).join(''),
@@ -895,19 +975,22 @@ function panel(){
     <label>How many recent messages he sees<small>More costs more.</small><input type="number" min="6" max="200" data-p="ctx" value="${esc(S.ctx)}"></label>
     <label>Text size<small>Drag it until it is easy on your eyes.</small><input type="range" min="15" max="28" data-p="size" value="${esc(S.size)}"></label>
     <label class="check"><input type="checkbox" data-c="hideKeys" ${S.hideKeys?'checked':''}> Hide the formatting guide above the text box</label>
-    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 18</p>
+    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 19</p>
     <div class="row"><button data-do="export">Download backup of this story</button><button data-do="import">Load backup</button></div><p class="hint">Loading a backup adds it as its own story, so it never replaces anything. Backups never include your key.</p>`
   }[tab]()}
 $('title').style.cursor='pointer';$('title').onclick=()=>{if(!working)openPanel('stories')};
 $('again').onclick=()=>restart();
 $('open').onclick=()=>{if(!working)openPanel()};
-$('tabs').onclick=e=>{const t=e.target.dataset.t;if(!t)return;if(t==='x'){$('panel').classList.remove('open');draw()}else{tab=t;panel();$('page').scrollTop=0}};
+$('tabs').onclick=e=>{const t=e.target.dataset.t;if(!t)return;if(t==='x'){$('panel').classList.remove('open');draw();cloudSoon(3000)}else{tab=t;panel();$('page').scrollTop=0}};
 $('pg').oninput=e=>{const d=e.target.dataset,v=e.target.value;if(d.c){S[d.c]=e.target.checked}if(d.w){S.scene.present=e.target.checked;S.tab='hers'}if(d.mem)S.mem[d.mem].t=v;if(d.saga)S.saga=v.split('\n').filter(x=>x.trim());if(d.ln)S.lore[d.ln].name=v;if(d.lk)S.lore[d.lk].keys=v;if(d.lt)S.lore[d.lt].text=v;if(d.la)S.lore[d.la].always=e.target.checked;if(d.clues)S.clues=v.split('\n').filter(x=>x.trim());if(d.looks)S.looks=v.split('\n').filter(x=>x.trim());if(d.cc)S.char[d.cc]=e.target.checked;if(d.b)S.beats[d.i][d.b]=v;if(d.m){S.feel[d.m]=+v;$('m-'+d.m).textContent=v}if(d.p)put(d.p,d.p==='key'||d.p.endsWith('model')?v.trim():v);if(d.n)S.notes[d.n].t=v;if(d.cn){const was=S.npcs[d.cn].name;if(S.pics[was]&&v.trim()){S.pics[v]=S.pics[was];delete S.pics[was]}if(!S.pics[was]||v.trim())S.npcs[d.cn].name=v}if(d.cl)S.npcs[d.cl].log=v.split('\n').filter(x=>x.trim());if(d.cs)S.npcs[d.cs].sheet=v;if(d.cb){const n=S.npcs[d.cb];n.sheet=n.base=v}save();if(d.p==='size'||d.c)ui()};
 function restart(){if(working)return;undoCut=null;const gone=S.npcs.filter(n=>n.base===undefined).map(n=>n.name);
   if(S.chat.length&&!confirm('Restart from the opening? This clears the chat, the notebook and your side notes. Kept people go back to how you wrote them.'+(gone.length?' These people are not kept and will be removed: '+gone.join(', ')+'.':'')))return;begin()}
 function begin(){S.chat=[];S.notes=[];S.npcs=S.npcs.filter(n=>n.base!==undefined).map(n=>({...n,sheet:n.base,log:[]}));S.scene=fresh().scene;S.feel=fresh().feel;S.looks=[];S.clock=0;S.mem=[];S.saga=[];S.memAt='';S.clues=[];S.theory='';S.clueAt='';S.plans=[];S.ooc=[];S.beats.forEach(b=>{b.status='locked';b.go=false;b.begun=false});S.tab='hers';direct=false;const o=brk(names(S.opening.trim()));
   if(o)S.chat.push(S.openAs==='nar'?{id:uid(),who:'nar',text:o,heSaw:true,sc:'both'}:{id:uid(),who:'him',vars:[{text:o,stance:''}],vi:0,sc:'both'});save();$('panel').classList.remove('open');fail('');draw(true)}
 $('pg').onclick=e=>{const {do:a,i}=e.target.dataset;if(!a)return;
+  if(a==='cloudon'){const token=$('ctoken').value.trim(),repo=$('crepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/+$/,'');if(!token||!/^[^/\s]+\/[^/\s]+$/.test(repo)){alert('It needs a project, like name/backstage-stories, and an access key.');return}cloudPut({token,repo});save();panel();$('panel').classList.remove('open');cloudSync().then(()=>{openPanel('stories');cloudSay($('dot').title,!!$('dot').textContent)});return}
+  if(a==='cloudoff'){cloudPut({repo:cloudGet().repo});lib.list.forEach(x=>{delete x.sha;delete x.hash;delete x.old});save();cloudSay('');panel();return}
+  if(a==='cloudnow'){cloudNote='';$('panel').classList.remove('open');cloudSync().then(()=>{openPanel('stories');cloudSay($('dot').title,!!$('dot').textContent)});return}
   if(a==='addnote')S.notes.push({t:'',done:false});if(a==='donenote')S.notes[i].done=!S.notes[i].done;if(a==='delnote')S.notes[i].done=true,S.notes.splice(i,1);
   if(a==='addnpc'){const t='Looks: \nTalks: \nWants: \nKnows: \nFeels about people: ';S.npcs.unshift({name:'',sheet:t,base:t,log:[]})}if(a==='keepnpc'){const n=S.npcs[i];if(n.base===undefined)n.base=n.sheet;else delete n.base}if(a==='delnpc'&&!confirm('Delete '+(S.npcs[i].name||'this person')+' for good?'))return;if(a==='delnpc')S.npcs.splice(i,1);
   if(a==='addlore')S.lore.unshift({id:uid(),name:'',keys:'',text:'',always:false});if(a==='dellore')S.lore.splice(i,1);if(a==='loadlore'){$('lorefile').click();return}
@@ -917,7 +1000,7 @@ $('pg').onclick=e=>{const {do:a,i}=e.target.dataset;if(!a)return;
   if(a==='copyslot'){const d=clone(S);d.title=slotName()+' copy';addSlot(d);begin();openPanel('stories');return}
   if(a==='openslot'){openSlot(i);$('panel').classList.remove('open');draw(true);return}
   if(a==='delslot'){const x=lib.list.find(x=>x.id===i);if(!x||!confirm('Delete "'+x.name+'" for good? Download a backup first if you might want it.'))return;
-    lib.list=lib.list.filter(y=>y.id!==i);localStorage.removeItem(SLOT+i);if(i===lib.cur){if(lib.list.length){lib.cur=lib.list[0].id;loadSlot()}else{lib.cur=uid();S={...fresh(),...shared()}}}}
+    {const c=cloudGet();if(c.token&&x.sha){c.gone=[...(c.gone||[]),i];cloudPut(c);cloudSoon(1500)}}lib.list=lib.list.filter(y=>y.id!==i);localStorage.removeItem(SLOT+i);if(i===lib.cur){if(lib.list.length){lib.cur=lib.list[0].id;loadSlot()}else{lib.cur=uid();S={...fresh(),...shared()}}}}
   if(a==='addbeat')S.beats.push({id:uid(),when:'',what:'',who:'',wait:10,status:'locked',go:false});
   const B=S.beats[i];if(a==='gobeat'){B.status='open';B.go=true}if(a==='holdbeat'){B.status='locked';B.go=false;B.wait=S.clock+10}
   if(a==='donebeat'){B.go=false;if(B.status==='done')B.status='locked';else{B.status='done';S.clock=0}}
@@ -939,7 +1022,7 @@ async function loadModels(){try{const j=await(await fetch('https://openrouter.ai
   if(!S.model)S.model=pick(/^deepseek\/deepseek-v4-pro/,/^deepseek\/deepseek-v4/,/^deepseek\//);
   if(!S.nmodel)S.nmodel=pick(/^deepseek\/deepseek-v4[.\d]*-flash/,/^deepseek\/deepseek-v4/);
   save();if(tab==='set'&&$('panel').classList.contains('open')&&!$('pg').contains(document.activeElement))panel()}catch(e){}}
-draw(true);if(loadFailed)fail('Your saved story could not be opened, so nothing is being saved over it. Your other stories are fine. Open the Stories tab, or tell Claude.');loadModels();if(!S.key)openPanel('set');
+draw(true);if(loadFailed)fail('Your saved story could not be opened, so nothing is being saved over it. Your other stories are fine. Open the Stories tab, or tell Claude.');loadModels();if(!S.key)openPanel('set');if(cloudGet().token)cloudSync();
 </script>
 </body>
 </html>
