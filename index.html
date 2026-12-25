@@ -75,6 +75,9 @@ label textarea{resize:vertical}
 .mic{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:10px}
 .mic.on{background:var(--pink);color:var(--on)}
 .stack{display:flex;flex-direction:column;gap:8px}
+.tr{text-decoration:underline dotted;text-underline-offset:5px;cursor:pointer}
+.trnote{display:block;font:500 14px/1.5 Nunito,sans-serif;color:var(--soft);background:var(--raise);border-radius:12px;padding:8px 12px;margin:8px 0;max-width:420px}
+.trnote b{display:block;color:var(--ink)}.trnote i,.trnote span{display:block}
 .hearing{color:var(--soft);border-color:var(--pink)}
 .fbform,.fbs{font:500 14px/1.5 Nunito,sans-serif;margin-top:10px}.fbform{background:var(--card);border-radius:14px;padding:12px}.fbform label{margin-bottom:8px}.fbform textarea{font-size:16px;margin-bottom:8px}.fbform .row{margin:0}
 .fbs{border-top:1px solid var(--line);padding-top:8px;color:var(--soft)}.fbs b{font-size:12px}
@@ -184,9 +187,14 @@ function addSlot(d){save();const keep=shared();lib.cur=uid();undoCut=null;direct
 const him=()=>S.char.name||'Him', her=()=>S.you.name||'Her';
 const uid=()=>Math.random().toString(36).slice(2), clone=o=>JSON.parse(JSON.stringify(o));
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SCRIPT=/[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Cyrillic}\p{Script=Arabic}\p{Script=Devanagari}\p{Script=Hebrew}]/u;
+const ENG=new Set('the a an i you he she it we they me him her us them my your his its our their this that these those is are was were am be been do does did have has had will would can could should not and or but if so to of in on at for with from up out about just like what who where when why how all get got go going know think really okay yeah yes no please thanks thank sorry want need good one more some any there here now then because never always too very i\'m don\'t it\'s that\'s you\'re can\'t didn\'t what\'s let\'s'.split(' '));
+/* another script, or a sentence without a single everyday English word in it */
+const foreign=t=>SCRIPT.test(t)||(w=>w.length>=4&&!w.some(x=>ENG.has(x)&&!['a','no','he','me','an','so','do','am','in','on','has','us'].includes(x)))(words(String(t).replace(/\u2019/g,"'")));
+const tr=(h,raw)=>foreign(raw)?`<span class="tr" role="button" tabindex="0" title="What does it mean?">${h}</span>`:h;
 function fmt(t,old){t=String(t??'');if(old)t=t.replace(/\*/g,'');
  t=t.replace(/\*+([^*]+)\*+/g,(m,x)=>/\n\s*\n/.test(x)?'*'+x.trim().split(/\n\s*\n/).join('*\n\n*')+'*':m);
- return t.split(/\n\s*\n/).map(p=>'<p>'+esc(p).replace(/(&quot;(?:(?!&quot;).)*&quot;|\u201c[^\u201d]*\u201d)|\*+([^*]+)\*+/gs,(m,q,th)=>q?'<span class="say">'+q.replace(/\*([^*]+)\*/g,'<i>$1</i>').replace(/\*/g,'')+'</span>':'<em>'+th+'</em>').replace(/(?<![\p{L}\p{N}_])_([^_\n]+)_(?![\p{L}\p{N}_])/gu,'<i>$1</i>').replace(/\n/g,'<br>')+'</p>').join('')}
+ return t.split(/\n\s*\n/).map(p=>'<p>'+esc(p).replace(/(&quot;(?:(?!&quot;).)*&quot;|\u201c[^\u201d]*\u201d)|\*+([^*]+)\*+/gs,(m,q,th)=>q?'<span class="say">'+tr(q.replace(/\*([^*]+)\*/g,'<i>$1</i>').replace(/\*/g,''),q.replace(/&quot;/g,''))+'</span>':'<em>'+tr(th,SCRIPT.test(th)?th:'')+'</em>').replace(/(?<![\p{L}\p{N}_])_([^_\n]+)_(?![\p{L}\p{N}_])/gu,'<i>$1</i>').replace(/\n/g,'<br>')+'</p>').join('')}
 /* the filter's hard half: thoughts and notes are cut out by code before any model is trusted with them */
 function publicText(t){t=t.replace(/\(\([\s\S]*?(\)\)|$)/g,'');
  return t.replace(/\*+([^*]*)(\*+|$)/g,(m,x,end,i)=>{const q=(t.slice(0,i).split(/\n\s*\n/).pop().match(/["\u201c\u201d]/g)||[]).length;return end&&q%2&&x&&!/\s/.test(x)?x:''}).replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim()}
@@ -250,6 +258,7 @@ Spoken words go in "quotation marks".
 Actions and narration are plain text with no symbols around them.
 Only my private, unspoken thoughts go between *asterisks*, as separate sentences. Never put an action in asterisks.
 To stress a word, put it between _underscores_. Use it rarely.
+LANGUAGES. Dialogue is written in English, even when people are really speaking something else, unless hearing the other language matters: talking to someone who shares no English, a word that slips out, a nickname, or keeping something from someone. Then write it in its own script, the way people really talk out loud at that moment, never textbook or subtitle phrasing, with the right level of politeness for who they are talking to. In Korean, nobody says 그녀 or 당신 in conversation: they use a name, a title, 얘 or 이분, or leave it out. Never put a translation next to it.
 Blank line between paragraphs.
 
 ${LIMITS}
@@ -360,6 +369,7 @@ JOB 2, PRESENCE. He has his own life. If he walked away, they are apart. Never b
 
 JOB 3, CUE THE CAST. You do not write any story text. A separate writer plays everyone else, and that writer cannot see the secrets, the notebook or the story direction.
 - talking_to: every person other than ${him()} that she speaks to, touches, approaches or gestures at in this message, or empty.
+- he_goes_first: true if ${him()} is here and this message is mainly for him, or he is the one who would naturally answer before anyone else. False if ${her()} is talking to somebody else.
 - others_act: true if anyone else should speak or do something now, if a new scene has to be set, or if ${him()} and ${her()} are apart. False if this is just between the two of them.
 - in_room: every other person close enough to hear this scene, even if they say nothing, by name. Keep people in it until they leave. Right now: ${S.scene.room||'not set, work it out from the story'}.
 - stage: usually empty. ${STAGE()}
@@ -381,7 +391,7 @@ ${BEATJOB()}
 ${LIMITS}
 
 Reply with one JSON object and nothing else:
-{"he_is_present":true,"he_arrives":false,"he_walks_in_on":"","his_location":"","her_location":"","time":"","what_he_perceives":"","talking_to":"","others_act":false,"in_room":[""],"stage":"","nudge":"","clue_quotes":[""],"theory_quotes":[""],"dropped_guesses":[],${MOREJSON()}"new_threads":[""],"finished_threads":[0],"finished_plans":[]}
+{"he_is_present":true,"he_arrives":false,"he_walks_in_on":"","his_location":"","her_location":"","time":"","what_he_perceives":"","talking_to":"","others_act":false,"he_goes_first":false,"in_room":[""],"stage":"","nudge":"","clue_quotes":[""],"theory_quotes":[""],"dropped_guesses":[],${MOREJSON()}"new_threads":[""],"finished_threads":[0],"finished_plans":[]}
 Use empty strings and empty lists when there is nothing.`)}
 function hisStagePrompt(){return names(`You are the stage manager of an interactive story. Right now it is following a scene from ${him()}'s own life. ${her()} is NOT in this scene and does not know it is happening. You are the only one who knows everything.
 
@@ -440,6 +450,8 @@ ${S.castLessons.trim()}
 
 People know their own jobs and each other's. Nobody offers a person the tools of their own job or asks them what their job already answers.
 
+LANGUAGES. Dialogue is written in English, even when people are really speaking something else, unless hearing the other language matters: talking to someone who shares no English, a word that slips out, a nickname, or keeping something from someone. Then write it in its own script, the way people really talk out loud at that moment, never textbook or subtitle phrasing, with the right level of politeness for who they are talking to. In Korean, nobody says 그녀 or 당신 in conversation: they use a name, a title, 얘 or 이분, or leave it out. Never put a translation next to it.
+
 WHO KNOWS WHAT. This matters more than a good line.
 - A person knows only what their sheet says and what was said or shown in front of them in STORY SO FAR. If they were not in that scene, they do not know it.
 - Before anyone states a fact about ${her()} or ${him()}, find where they learned it. If you cannot find it, they do not know it. They can ask, guess wrong, or say nothing.
@@ -447,7 +459,7 @@ WHO KNOWS WHAT. This matters more than a good line.
 - Never invent proof, a rumor, a file, a patch on a bag or an earlier conversation to explain how someone knows something.
 - Plain text in ${her()}'s messages sometimes explains a reason or a feeling. Nobody can see those. They get only words and visible actions.
 
-WRITE narration: two to six sentences of what these people say and do now, with real dialogue. ${prose()} Stop where ${him()} or ${her()} would respond.
+WRITE narration: what these people say and do now, with real dialogue. Each person gets one turn, one or two short lines, and then they are done. Plain description is one short sentence or none. Two or three pieces in total. Only a director's note, a time skip or a brand new place gets more. The lead who answers does most of the telling, so leave him the moment. ${prose()} Stop where ${him()} or ${her()} would respond.
 
 ${NOTERULE}
 
@@ -547,23 +559,42 @@ function crowd(j,to,keep){const p=j.parts||guess(tidy(s_(j.narration))),who=[...
   const asked=w=>to.split(' and ').some(t=>sameName(t,w)),was=lastTalkers(),rank=w=>(asked(w)?0:4)+(was.some(x=>sameName(x,w))?2:0);
   const ok=who.map((w,i)=>[rank(w)+i/100,w]).sort((a,b)=>a[0]-b[0]).slice(0,keep).map(x=>x[1]);
   j.parts=p.filter(x=>!x.w||!talks(x)||ok.includes(x.w)).map(x=>x.w&&!ok.includes(x.w)?{...x,w:''}:x);j.narration=j.parts.map(x=>x.t).join('\n\n');return j}
-async function castWrites(u,his,sc,stage,noted,pub,to,must){
-  const i=S.chat.indexOf(u),b=curBeat();
+/* outside of a note, everybody gets one turn to talk, so it never turns into a long back and forth */
+function once(j){const p=j.parts;if(!p)return j;const seen=new Set();j.parts=p.filter((x,i)=>{if(!x.w||!talks(x))return true;if(seen.has(x.w)&&p[i-1]?.w!==x.w)return false;seen.add(x.w);return true});j.narration=j.parts.map(x=>x.t).join('\n\n');return j}
+/* the people he just asked something directly */
+function askedBy(t){const room=S.scene.room.split(',').map(x=>x.trim()).filter(Boolean),out=[];
+  for(const para of String(t).split(/\n\s*\n/)){const q=said(para);if(!q.some(x=>x.includes('?')))continue;const f=flat(para.replace(/\*[^*]*\*/g,' '));
+    for(const n of S.npcs){if(room.length&&!room.some(r=>sameName(r,n.name)))continue;const l=akas().find(([m,a])=>[m,...a].some(x=>sameName(x,n.name)));
+      if([n.name,...n.name.split(/\s+/).filter(x=>x.length>2),...(l?[l[0],...l[1]]:[])].some(x=>f.includes(flat(x)))&&!out.includes(n.name))out.push(n.name)}}
+  return out.slice(-2)}
+async function follow(u){
+  const i=S.chat.indexOf(u),h=[...S.chat].reverse().find(m=>m.who==='him');if(!h||S.chat.indexOf(h)<i||S.chat.slice(i).some(m=>m.after)||u.sc==='hers')return;
+  const ask=askedBy(text(h));if(!ask.length&&!u.later)return;$('busy').textContent='Everyone else is answering…';const his=u.sc==='his',stage=typeof u.later==='string'?u.later:'';
+  const where=`${S.scene.room?`Also here, and hearing everything: ${S.scene.room}. `:''}${his?him()+' is':him()+' and '+her()+' are together'} at: ${S.scene.him||'place not set'}. Time: ${S.scene.himTime||'not set'}.`;
+  const c=await castWrites(u,his,where,stage,false,'',ask.join(' and '),!!ask.length,`WHAT YOU WRITE NOW. ${him()} has just answered, at the end of STORY SO FAR. ${ask.length?`He asked ${ask.join(' and ')} something, and only they answer, in one short line each.`:'One of the others may react to what was just said, in one short line. If nobody would, leave lines empty.'} Do not repeat anything that was already said. Do not answer for ${her()}${his?'':', and leave room for what she says next'}.`);
+  if(!c)return;notHis(c);const n=c.parts?s_(c.narration):tidy(s_(c.narration));people(c);if(n)S.chat.push({id:uid(),who:'nar',text:n,parts:c.parts,heSaw:true,sc:u.sc,when:u.when,after:true});save();draw()}
+const dropAfter=u=>{S.chat=S.chat.filter((m,i)=>!(m.after&&i>S.chat.indexOf(u)))};
+async function sayAgain(m,model){await speak(m,model);const u=lastTurn();if(!u)return;dropAfter(u);await maybeFollow(u)}
+/* this part is a bonus, so if it fails the turn still counts */
+async function maybeFollow(u){try{await follow(u)}catch(e){if(e.name==='AbortError')throw e}}
+function redoAfter(m){const u=lastTurn();if(!u)return;u.afterTried=[...(u.afterTried||[]),text(m)].slice(-4);S.chat=S.chat.filter(x=>x!==m);u.later=u.later||true;save();draw();guard(()=>follow(u))}
+async function castWrites(u,his,sc,stage,noted,pub,to,must,after){
+  const i=after?S.chat.length:S.chat.indexOf(u),b=curBeat();
   const log=S.chat.slice(0,i).filter(m=>m.who!=='cut'&&!(m.who!=='you'&&salad(text(m)))).slice(-30).map(m=>{const t=publicText(text(m));const q=isTurn(m)?m:[...S.chat.slice(0,S.chat.indexOf(m))].reverse().find(isTurn);return t?`[${place[m.sc]||'TOGETHER'}${q?.room?'; in the room: '+q.room:''}] ${{you:her(),him:him(),nar:'Everyone else',mean:'Meanwhile, '+him()}[m.who]}:\n${t}`:''}).filter(Boolean).join('\n\n');
   const extra=(stage?`\nSTAGE DIRECTION: ${stage}\n`:'')+(b&&b.status==='open'&&u.beatNow?beatText(b):'');
-  const notes=his?(u.text?'(('+u.text+'))':''):(u.text.match(/\(\([\s\S]*?\)\)/g)||[]).join('\n');
-  const msgs=[{role:'system',content:castPrompt(his,sc,extra)},{role:'user',content:`STORY SO FAR\n${log||'(just starting)'}\n\n${his?'':`${her()}'s NEW MESSAGE\n${pub||'(nothing)'}\n\n`}${notes?`DIRECTOR'S NOTE\n${notes}\n\n`:''}${to?`She is talking to ${to}. ${to.split(' and ').length>S.talk?`One or two of them answer for the group, out loud.`:'They answer her now, out loud.'}\n\n`:''}${fbFor('nar').length?fbText('nar')+'\n\n':''}${u.tried?`THIS TURN WAS ALREADY TRIED. Keep the facts and any note, but have people say and do clearly different things. Do not reuse: ${u.tried.map(x=>'"'+x.replace(/\s+/g,' ').slice(0,300)+'"').join(' ; ')}\n\n`:''}Return the JSON.`}];
+  const notes=after?'':his?(u.text?'(('+u.text+'))':''):(u.text.match(/\(\([\s\S]*?\)\)/g)||[]).join('\n');
+  const msgs=[{role:'system',content:castPrompt(his,sc,extra)},{role:'user',content:`STORY SO FAR\n${log||'(just starting)'}\n\n${after?after+'\n\n':his?'':`${her()}'s NEW MESSAGE\n${pub||'(nothing)'}\n\n`}${notes?`DIRECTOR'S NOTE\n${notes}\n\n`:''}${to&&!after?`She is talking to ${to}. ${to.split(' and ').length>S.talk?`One or two of them answer for the group, out loud.`:'They answer her now, out loud.'}\n\n`:''}${fbFor('nar').length?fbText('nar')+'\n\n':''}${(after?u.afterTried||u.tried:u.tried)?.length?`THIS TURN WAS ALREADY TRIED. Keep the facts and any note, but have people say and do clearly different things. Do not reuse: ${(after?u.afterTried||u.tried:u.tried).map(x=>'"'+x.replace(/\s+/g,' ').slice(0,300)+'"').join(' ; ')}\n\n`:''}Return the JSON.`}];
   let spare=null;
   for(let k=0;k<3;k++){let j=null;try{j=pieces(readJSON(await call(S.cmodel||S.model,msgs,{json:true,temp:k?.7:S.temp,max:2500}),true))}catch(e){if(!(e instanceof SyntaxError)&&e!==0)throw e;continue}
     const n=s_(j.narration),fix=t=>{msgs[1].content+='\n\n'+t};
     if(salad(n))continue;
     if(!n){if(!must)return j;fix("You left narration empty last time. It is required: show these people, and anything the director's note describes, happening in the story.");continue}
-    if(k<2&&to&&!/["\u201c]/.test(n)){spare=j;fix(`Last time ${to} did not answer her. They must answer out loud, with dialogue.`);continue}
+    if(k<2&&to&&!/["\u201c]/.test(n)){spare=j;fix(`Last time ${to} did not answer. They must answer out loud, with dialogue.`);continue}
     if(k<2&&!noted&&(spokeForHim(n)||spokeForHer(n))){spare=j;fix(`Last time you wrote dialogue for ${him()} or ${her()}. You may not. Write only the other people, and stop where the leads would answer.`);continue}
-    const cap=Math.max(1,+S.talk||2)+(to.split(' and ').length>=3?1:0);
+    const cap=after?Math.max(1,to?to.split(' and ').length:1):Math.max(1,+S.talk||2)+(to.split(' and ').length>=3?1:0);
     if(!noted){const p=j.parts||guess(tidy(n)),count=new Set(p.filter(x=>x.w&&talks(x)).map(x=>x.w)).size;
-      if(count>cap&&k===0){spare=j;fix(`Too many people talked last time. At most ${cap} speak out loud. The rest are one short line of description.`);continue}
-      return crowd(j,to,cap)}
+      if(count>cap&&k===0&&!after){spare=j;fix(`Too many people talked last time. At most ${cap} speak out loud. The rest are one short line of description.`);continue}
+      return once(crowd(j,to,cap))}
     return j}
   return spare&&!noted?crowd(spare,to,Math.max(1,+S.talk||2)):spare}
 async function askStage(u){
@@ -606,7 +637,9 @@ async function narrate(u){
   const stage=safeStage(s_(j.stage),log),alone=!his&&!p,must=noted||!!to||alone||u.beatNow||!!stage||!!u.auto||!!u.tried;
   u.room=next.room||'';
   const where=(next.room?`Also here, and hearing everything: ${next.room}. `:'')+(his?`${him()} is at: ${next.him||'place not set'}. Time: ${next.himTime||'not set'}.`:p?`${him()} and ${her()} are together at: ${next.her||'place not set'}. Time: ${next.herTime||'not set'}.${u.enters?` ${him()} is only just arriving. He tells his arrival himself, right after you, so mention it in a few words at most.`:''}`:`${her()} is at: ${next.her||'place not set'}. Time: ${next.herTime||'not set'}. ${him()} is NOT here and hears none of this. Do not mention what he is doing.`);
-  let c=null;if(his||must||j.others_act===true){$('busy').textContent='Everyone else is answering…';c=await castWrites(u,his,where,stage,noted,pub,to,must)}
+  /* she is talking to him: he answers first, and the others react to him */
+  const first=p&&!his&&!noted&&!u.join&&!u.auto&&!u.enters&&!apart&&!u.beatNow&&(!to||j.he_goes_first===true);u.later=first&&(must||j.others_act===true)?(stage||true):false;
+  let c=null;if(!first&&(his||must||j.others_act===true)){$('busy').textContent='Everyone else is answering…';c=await castWrites(u,his,where,stage,noted,pub,to,must)}
   const wrote=!!s_(c?.narration);if((p||his)&&(u.enters||apart||!noted))notHis(c);
   if(noted&&!wrote)throw Error('The narrator skipped your note. Hit Try again, or pick another model for everyone else.');
   c=c||{};const n=c.parts?s_(c.narration):tidy(s_(c.narration)),parts=c.parts;j.beat_done=!!(b&&b.begun)&&(j.beat_done===true||c.beat_done===true);
@@ -658,7 +691,7 @@ async function guard(fn){
   if(working)return;if(!S.key||!S.model){openPanel('set');return}
   working=true;ctl=new AbortController();fail('');ui();
   try{await fn()}catch(e){if(e.name!=='AbortError')fail((e instanceof TypeError?'Could not reach OpenRouter. Check your internet.':e.message)+' Nothing you wrote was lost.')}
-  working=false;save();draw();cloudSoon()}
+  working=false;takeOutside(true);save();draw();cloudSoon()}
 const MEMKEEP=6,MEMEVERY=22;
 const parseList=t=>{const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));if(!Array.isArray(j.memories))throw 0;return j.memories.map(s_).filter(Boolean)};
 async function remember(){
@@ -680,7 +713,7 @@ ${pins.length?'Already saved separately, do not repeat:\n'+pins.map(m=>m.t).join
     S.mem=[...pins,...safe(a,loose.map(m=>m.t)).map(t=>({t}))];S.saga=safe(b,S.saga);S.memAt=part[part.length-1].id;save()}}
 const lastTurn=()=>[...S.chat].reverse().find(isTurn);
 const answered=u=>S.chat.slice(S.chat.indexOf(u)).some(m=>m.who==='him');
-async function finish(){const u=lastTurn();if(!u)return;if(S.feel.attraction===null)await compare();if(!u.done)await narrate(u);if(u.wants&&!answered(u))await speak();
+async function finish(){const u=lastTurn();if(!u)return;if(S.feel.attraction===null)await compare();if(!u.done)await narrate(u);if(u.wants&&!answered(u)){await speak();await maybeFollow(u)}
   try{await remember()}catch(e){} /* never lose a turn over this; it tries again next time */}
 function unfinished(){const u=lastTurn();return u&&(!u.done||(u.wants&&!answered(u)))}
 let direct=false;
@@ -710,7 +743,7 @@ let undoCut=null;
 const keepAll=()=>clone({chat:S.chat,notes:S.notes,npcs:S.npcs,scene:S.scene,feel:S.feel,looks:S.looks,clock:S.clock,mem:S.mem,saga:S.saga,memAt:S.memAt,clues:S.clues,theory:S.theory,clueAt:S.clueAt,beats:S.beats,tab:S.tab});
 /* a new narrator take means his answer to it has to go too; the old take can be put back */
 function redoNar(){const u=lastTurn();if(!u||!u.done)return;const keep=keepAll(),was=S.chat.slice(S.chat.indexOf(u)+1).filter(m=>m.who==='nar').map(text);
-  const {seen,wants,note,when,peek,to,nudge,nudgeCut,room,enters,edited,...k}=u;rewind(u);if(u.who==='cut'){S.scene.present=false;S.tab='his'}
+  const {seen,wants,note,when,peek,to,nudge,nudgeCut,room,enters,edited,later,afterTried,...k}=u;rewind(u);if(u.who==='cut'){S.scene.present=false;S.tab='his'}
   S.chat.push({...k,done:false,tried:[...(u.tried||[]),...(was.length?was:['(nothing: the narrator stayed silent)'])].slice(-4)});undoCut=keep;draw(true);guard(finish)}
 function goBack(m){const i=S.chat.indexOf(m),n=S.chat.slice(i+1).filter(x=>x.who!=='cut').length;
   if(!confirm(`Go back to here? This removes the ${n} message${n===1?'':'s'} after it.`))return;
@@ -765,6 +798,14 @@ function side(){const open=document.body.classList.contains('side');if(!open)ret
   $('ooc').innerHTML=S.ooc.map(m=>`<div class="ooc ${m.me?'me':''}">${esc(m.text).replace(/\n/g,'<br>')}${m.made?.length||m.gone?`<div class="filed">${m.made?.length?'Filed: '+esc(m.made.join(', ')):''}${m.gone?(m.made?.length?'. ':'')+'Removed '+m.gone:''}</div>`:''}</div>`).join('')||'<p class="hint">Tell the narrator what you want next, in your own words. It sorts out who knows what and files it. Nobody in the story ever sees this.</p>';
   $('sidesend').disabled=working;$('sidebody').scrollTop=1e9}
 function toggleSide(on){if(!on&&mic?.to==='sidebox')micStop();document.body.classList.toggle('side',on);side();if(document.body.classList.contains('side'))$('sidebox').focus();ui()}
+/* ---------- another tab changed this story ---------- */
+let outside=null;
+function takeOutside(busy){if(!outside||working)return;const d=outside;outside=null;
+  if(!document.querySelector('#list textarea')&&!mic&&!busy&&(d.chat||[]).length>S.chat.length){loadSlot();undoCut=null}
+  else{for(const k of ['char','you','lessons','castLessons','spell','world','secret','arc','lore','opening','title','beats'])if(d[k]!==undefined)S[k]=d[k];
+    for(const n of d.npcs||[]){const o=S.npcs.find(x=>x.name.toLowerCase()===n.name.toLowerCase());if(o){o.sheet=n.sheet;if(n.base!==undefined)o.base=n.base}else S.npcs.push(n)}S=merge({...S})}
+  save();if($('panel').classList.contains('open')){if(!$('pg').contains(document.activeElement))panel()}else if(!document.querySelector('#list textarea'))draw()}
+addEventListener('storage',e=>{if(e.key!==SLOT+lib.cur||!e.newValue)return;try{outside=JSON.parse(e.newValue)}catch(x){return}takeOutside()});
 /* ---------- dictation ---------- */
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;let mic=null;
 const micSay=(m,t)=>{const b=$(m.to);if(!b)return;b.value=m.was+(m.was&&t?(m.to==='box'?'\n\n':' '):'')+t;b.scrollTop=1e9;if(m.to==='box')grow()};
@@ -898,21 +939,28 @@ function startEdit(m,g){const art=$('list').querySelector(`[data-id="${m.id}"]`)
   const no=document.createElement('button');no.textContent='Cancel';no.style.marginLeft='8px';no.onclick=()=>draw();window.getSelection()?.removeAllRanges();el.replaceChildren(ta,ok,no);ta.focus()}
 function askFeedback(m){const art=$('list').querySelector(`[data-id="${m.id}"]`);if($('fbbox')){$('fbbox').focus();return}const d=document.createElement('div');d.className='fbform';
   d.innerHTML=`<label for="fbbox">What should be different?</label><textarea id="fbbox" rows="3" placeholder="He is too polite. He would tease Han about it."></textarea><div class="row"><button class="main" data-fb="go">Fix it</button><button class="mic" data-mic="fbbox">${$('bar').querySelector('.mic').innerHTML}</button><button data-fb="no">Cancel</button></div>`;
-  d.onclick=e=>{const a=e.target.dataset.fb;if(a==='no'){if(mic)micStop(true);draw()}if(a==='go'){if(mic){micStop();return}const t=$('fbbox').value.trim();if(!t||working)return;const h=fbHome();(h.fb=h.fb||[]).push({id:uid(),who:m.who,text:t,bad:text(m)});save();if(m.who==='nar')redoNar();else guard(()=>speak(m))}};
+  d.onclick=e=>{const a=e.target.dataset.fb;if(a==='no'){if(mic)micStop(true);draw()}if(a==='go'){if(mic){micStop();return}const t=$('fbbox').value.trim();if(!t||working)return;const h=fbHome();(h.fb=h.fb||[]).push({id:uid(),who:m.who,text:t,bad:text(m)});save();if(m.who==='nar'){if(m.after)redoAfter(m);else redoNar()}else guard(()=>sayAgain(m))}};
   art.append(d);micUI();$('fbbox').focus();d.scrollIntoView({block:'nearest'})}
+const TR=new Map();
+async function explain(el){const next=el.nextElementSibling;if(next?.classList.contains('trnote')){next.remove();return}const t=el.textContent.trim(),n=document.createElement('span');n.className='trnote';n.textContent='…';el.after(n);
+  if(!S.key||!S.model){n.textContent='Add your key in Settings first.';return}
+  try{let j=TR.get(t);if(!j){if(!ctl||ctl.signal.aborted)ctl=new AbortController();j=readJSON(await call(S.nmodel||S.model,[{role:'system',content:`Explain one line of dialogue from a story to a reader who does not speak the language. Translate what it says the way it would really sound in English, keeping slang, swearing and mistakes. Never soften it. Reply with one JSON object: {"say":"how to pronounce it in plain letters, or empty if it is already in the Latin alphabet","means":"the translation","tone":"a few words on how polite, rude, warm or formal it sounds, and anything unusual about it"}`},{role:'user',content:`WHAT WAS HAPPENING\n${recent(3).slice(-900)}\n\nTHE LINE\n${t}`}],{json:true,temp:.2,max:900}),true);if(!s_(j.means))throw 0;TR.set(t,j)}
+    n.innerHTML=(s_(j.say)?`<i>${esc(j.say)}</i>`:'')+`<b>${esc(j.means)}</b>`+(s_(j.tone)?`<span>${esc(j.tone)}</span>`:'')}
+  catch(e){n.textContent='I could not translate that. Tap it to close, then try again.'}}
+$('list').addEventListener('keydown',e=>{const t=e.target.closest?.('.tr');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();explain(t)}});
 let tapAt=0,tapOn=null;
-$('list').addEventListener('click',e=>{if(e.target.closest('button,textarea,input,a,.fbform,.tools')){tapOn=null;return}const art=e.target.closest('.msg'),bub=e.target.closest('.bub'),on=bub||art;if(!on)return;
+$('list').addEventListener('click',e=>{const f=e.target.closest('.tr');if(f){tapOn=null;explain(f);return}if(e.target.closest('.trnote,button,textarea,input,a,.fbform,.tools')){tapOn=null;return}const art=e.target.closest('.msg'),bub=e.target.closest('.bub'),on=bub||art;if(!on)return;
   if(tapOn===on&&e.timeStamp-tapAt<400){tapOn=null;const m=S.chat.find(x=>x.id===art.dataset.id);if(m)startEdit(m,bub?[...art.querySelectorAll('.bub')].indexOf(bub):undefined)}else{tapOn=on;tapAt=e.timeStamp}});
 function draw(force){const pin=force||near();const u=lastTurn(),L=$('list');let prev='both';
-  L.innerHTML=S.chat.map((m,i)=>{const last=i===S.chat.length-1,b=(a,t)=>`<button data-a="${a}">${t}</button>`;let t='',x='',line='';
+  L.innerHTML=S.chat.map((m,i)=>{const last=i===S.chat.length-1,lastHim=m.who==='him'&&S.chat.slice(i+1).every(x=>x.after),b=(a,t)=>`<button data-a="${a}">${t}</button>`;let t='',x='',line='';
     const sc=m.sc||'both';if(sc!==prev){line=`<div class="cutline ${sc}">${esc({both:'Together',his:'His scene',hers:'Your scene'}[sc]+(m.when?', '+m.when:''))}</div>`;prev=sc}
     const undo=m===u?(u.done&&S.chat.slice(i+1).every(x=>x.who!=='nar')?b('redo','Ask the narrator again'):'')+b('undo','Undo turn'):'';
     if(isTurn(m)&&isNote(m)){const show=!!m.text&&!m.auto;t=(show?b('edit','Edit'):'')+undo;
       return line+(t||show?`<div class="msg note" data-id="${m.id}"><div class="body">${show?under(m,true):''}</div>${working?'':`<div class="tools">${t}</div>`}</div>`:'')}
     if(m.who==='you'){t=b('edit','Edit')+b('peek','What he got')+undo;if(m.peek)x=`<div class="peek">${esc((m.note?m.note+'\n\n':'')+(m.done?(m.seen||'Nothing. He was not there.'):'Not filtered yet.'))}</div>`}
-    if(m.who==='him'){t=(last?b('again','Regenerate')+b('alt','Try my backup model')+b('fb','Feedback'):'')+(m.vars.length>1?b('prev','‹')+`<button disabled>${m.vi+1} of ${m.vars.length}</button>`+b('next','›'):'')+b('edit','Edit')+b('peek','Behind the scenes');if(m.peek){const q=[...S.chat.slice(0,i)].reverse().find(isTurn);x=`<div class="peek">${esc('His mood: '+(m.vars[m.vi].stance||'he did not give one.')+'\n\nThe nudge: '+(q?.nudge||(q?.nudgeCut?'thrown out, because it gave something away.':'none this time.')))}</div>`}}
+    if(m.who==='him'){t=(lastHim?b('again','Regenerate')+b('alt','Try my backup model')+b('fb','Feedback'):'')+(m.vars.length>1?b('prev','‹')+`<button disabled>${m.vi+1} of ${m.vars.length}</button>`+b('next','›'):'')+b('edit','Edit')+b('peek','Behind the scenes');if(m.peek){const q=[...S.chat.slice(0,i)].reverse().find(isTurn);x=`<div class="peek">${esc('His mood: '+(m.vars[m.vi].stance||'he did not give one.')+'\n\nThe nudge: '+(q?.nudge||(q?.nudgeCut?'thrown out, because it gave something away.':'none this time.')))}</div>`}}
     if(m.who==='nar'||m.who==='mean')t=b('edit','Edit')+(m.who==='nar'&&u&&i>S.chat.indexOf(u)?b('redo','Regenerate')+(u.done?b('fb','Feedback'):''):'');
-    if((m.who==='him'&&last)||(m.who==='nar'&&u&&i>S.chat.indexOf(u)&&!S.chat.slice(i+1).some(x=>x.who==='nar')))x+=fbList(m.who);
+    if(lastHim||(m.who==='nar'&&u&&i>S.chat.indexOf(u)&&!S.chat.slice(i+1).some(x=>x.who==='nar')))x+=fbList(m.who);
     if(!last)t+=b('back','Go back to here');
     const lab=m.who==='him'?head('@him',shortName()):m.who==='you'?head('@her',her()):m.who==='mean'?head('@him','Meanwhile, '+shortName()):'';
     return line+`<article class="msg ${m.who}" data-id="${m.id}">${lab}<div class="body">${m.who==='nar'?bubbles(m):m.who==='you'?herBody(m):fmt(text(m),m.old)}</div>${working?'':`<div class="tools">${t}</div>`}${x}</article>`}).join('')
@@ -924,9 +972,9 @@ $('list').onclick=e=>{if(e.target.id==='begin')return begin();const b=e.target.c
   if(a==='next')m.vi=(m.vi+1)%m.vars.length;
   if(a==='undo'){rewind(m);$('box').value=m.auto?'':m.text;grow();fail('')}
   if(a==='back'){goBack(m);return}
-  if(a==='again'){guard(()=>speak(m));return}
-  if(a==='alt'){if(!S.bmodel){openPanel('set');const x=document.querySelector('[data-p=bmodel]');x.scrollIntoView({block:'center'});x.focus();return}guard(()=>speak(m,S.bmodel));return}
-  if(a==='redo'){redoNar();return}
+  if(a==='again'){guard(()=>sayAgain(m));return}
+  if(a==='alt'){if(!S.bmodel){openPanel('set');const x=document.querySelector('[data-p=bmodel]');x.scrollIntoView({block:'center'});x.focus();return}guard(()=>sayAgain(m,S.bmodel));return}
+  if(a==='redo'){if(m.after)redoAfter(m);else redoNar();return}
   if(a==='edit'){startEdit(m);return}
   if(a==='fb'){askFeedback(m);return}
   if(a==='fbkeep'||a==='fbdel'){const h=fbHome(),f=(h?.fb||[]).find(x=>x.id===b.dataset.f);if(!f)return;h.fb=h.fb.filter(x=>x!==f);if(a==='fbkeep'){const k=f.who==='him'?'lessons':'castLessons';S[k]=(S[k].trim()+'\n'+f.text.replace(/\s*\n\s*/g,' ')).trim()}}
@@ -975,7 +1023,7 @@ function panel(){
     <label>How many recent messages he sees<small>More costs more.</small><input type="number" min="6" max="200" data-p="ctx" value="${esc(S.ctx)}"></label>
     <label>Text size<small>Drag it until it is easy on your eyes.</small><input type="range" min="15" max="28" data-p="size" value="${esc(S.size)}"></label>
     <label class="check"><input type="checkbox" data-c="hideKeys" ${S.hideKeys?'checked':''}> Hide the formatting guide above the text box</label>
-    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 19</p>
+    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 20</p>
     <div class="row"><button data-do="export">Download backup of this story</button><button data-do="import">Load backup</button></div><p class="hint">Loading a backup adds it as its own story, so it never replaces anything. Backups never include your key.</p>`
   }[tab]()}
 $('title').style.cursor='pointer';$('title').onclick=()=>{if(!working)openPanel('stories')};
