@@ -826,13 +826,18 @@ function setSeen(u,j,bad,p,pub,noted){
 /* she fixed a message he already answered: read it again before he speaks, and touch nothing else */
 async function reread(){for(const u of S.chat.filter(m=>m.edited)){if(u.who==='you'&&u.done&&(u.sc==='both'||u.seen)){const {j,bad,pub,noted}=await askStage(u);setSeen(u,j,bad,u.sc==='both',pub,noted)}delete u.edited;save()}}
 /* only a real note, or plain narration that says what he does, may put anything in his head */
-function aboutHim(t){if(/\(\([\s\S]*?\)\)/.test(t))return true;const p=String(t).replace(/\*[^*]*\*/g,' ').replace(/["\u201c][^"\u201c\u201d]*["\u201d]/g,' '),who=[...new Set([him(),shortName(),...callsOf({name:him()}),...(/^she/.test(S.char.pro)?['she']:/^they/.test(S.char.pro)?['they']:['he'])])].map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
+const noteText=t=>(String(t).match(/\(\([\s\S]*?\)\)/g)||[]).join('\n');
+const himWords=()=>[...new Set([him(),shortName(),...callsOf({name:him()}),...(/^she/.test(S.char.pro)?['she','her']:/^they/.test(S.char.pro)?['they','them']:['he','him','his'])])].map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
+/* her note says he walks in on her: that settles it, whatever the narrator filled in */
+function bringsHim(t){const re=new RegExp('(?:^|[^\\p{L}])(?:'+himWords()+')(?=[^\\p{L}])[^.!?]{0,60}?\\b(?:enters?|arrives?|joins?|(?:walk|come|wander|stroll|burst|head)s? (?:in|into|over|back|up|through|by)|comes? (?:to )?(?:find|see)|(?:show|turn)s? up|finds? (?:me|her|'+her().split(' ')[0].replace(/\W/g,'')+')|catch(?:es)? (?:me|her)|(?:run|bump|walk)s? into)\\b','iu');
+  return noteText(t).split(/[.!?\n]+/).some(x=>re.test(' '+x)&&!/\b(?:not|never|later|tomorrow|don['\u2019]?t|doesn['\u2019]?t|won['\u2019]?t|shouldn['\u2019]?t|can['\u2019]?t|cannot)\b/i.test(x))}
+function aboutHim(t){const nt=noteText(t);if(nt)return new RegExp('(?:^|[^\\p{L}])(?:'+himWords()+')(?=[^\\p{L}])','iu').test(nt);const p=String(t).replace(/\*[^*]*\*/g,' ').replace(/["\u201c][^"\u201c\u201d]*["\u201d]/g,' '),who=[...new Set([him(),shortName(),...callsOf({name:him()}),...(/^she/.test(S.char.pro)?['she']:/^they/.test(S.char.pro)?['they']:['he'])])].map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
   return new RegExp('(?:^|[^\\p{L}])(?:'+who+')(?=[^\\p{L}])[^.!?]{0,40}\\b(?:would|will|might|must|can|could|should|notice[sd]?|sees?|saw|realiz|clocks?|knows?|thinks?|feels?)','iu').test(p)}
 /* a gut feeling moves him toward people. One that tells him to back off is thrown away */
-const RETREAT=/\b(?:back(?:ing)? off|rein|give (?:her|him|them) (?:some |more )?(?:space|room)|leave (?:it|her|him|them|that|this)(?: one)? (?:alone|be)|let (?:it|that|this) go|(?:keep|stop|not|without|n['\u2019]t) (?:asking|pok|push|prob|press|pry)|drop it|promised myself|none of my business|not my place|be careful with (?:her|him|them)|respect (?:her|his|their|the))/i;
+const RETREAT=/\b(?:back(?:ing)? off|rein|give (?:her|him|them) (?:some |more )?(?:space|room)|leave (?:it|her|him|them|that|this)(?: one)? (?:alone|be)|let (?:it|that|this) go|(?:keep|stop|not|without|n['\u2019]t) (?:asking|pok|push|prob|press|pry)|drop it|promised myself|none of my business|not my place|be careful with (?:her|him|them)|respect (?:her|his|their|the)|let (?:her|him|them) (?:get|go) back|get(?:ting)? out of (?:her|his|their) (?:way|hair)|another time|some other time|ask (?:\w+ ){0,3}later)/i;
 async function narrate(u){
   const his=u.who==='cut',weaving=(u.side?Promise.resolve({}):weave(u)).then(w=>{weaveOff='';return w},e=>{if(e.name!=='AbortError')weaveOff=e.message;return {}}); /* both read at the same time; the story goes on without the weaver if it fails */
-  const {j,bad,log,pub,noted}=await askStage(u),wv=await weaving;for(const k of ['nudge','stage','stuck','beat_ready','beat_now','beat_done','finished_plans'])j[k]=wv[k];
+  const {j,bad,log,pub,noted}=await askStage(u),wv=await weaving;const comes=!his&&!u.join&&!S.scene.present&&(bringsHim(u.text)||j.he_arrives===true);if(comes){j.he_is_present=true;j.he_arrives=true;if(!s_(j.what_he_perceives)&&!s_(j.he_walks_in_on))j.he_walks_in_on=`${her()} is here.`}for(const k of ['nudge','stage','stuck','beat_ready','beat_now','beat_done','finished_plans'])j[k]=wv[k];
   if(bad&&(noted||his||u.join||!S.scene.present))throw Error('The narrator garbled that. Hit Try again, or pick another narrator model.');
   const p=his?false:u.join?true:typeof j.he_is_present==='boolean'?j.he_is_present:S.scene.present;
   const apart=!S.scene.present;u.enters=!!p&&j.he_arrives===true;u.talk=p&&!his&&/^(him|private|group)$/.test(s_(j.talk))?s_(j.talk):'';u.heavy=p&&j.heavy===true;{const raw=s_(j.hint).slice(0,240);u.hint=p&&!his&&raw&&!leaks(raw,u.text)?safeNudge(raw,u.text):'';const f=aboutHim(u.text)?s_(j.note_for_him).slice(0,700):'',direct=(u.text.match(/\(\([\s\S]*?\)\)/g)||[]).join(' ');u.forHim=p&&!his&&f&&!leaks(f,u.text)?safeNudge(f,u.text+' '+(direct.match(/[\p{L}\p{N}'-]+/gu)||[]).filter(w=>/^\p{Ll}/u.test(w)||/\d/.test(w)).join(' ')):'';u.forHimCut=!!f&&!u.forHim}
@@ -861,11 +866,11 @@ async function narrate(u){
     if(starUp&&!first){$('busy').textContent=st.name+' is answering…';star=await starWrites(st,{where,pub,notes:ntext,cue,said:c?.parts?.length?c.parts.map(x=>publicText(x.t)).join('\n'):'',to:toStar?`${her()} is talking to me. I answer, out loud.`:'',tried:u.tried})}}finally{starOn=false}
   if(toStar&&!first&&!star)throw Error(st.name+' came back blank. Hit Try again, or pick another model for him in Settings.');
   const wrote=!!s_(c?.narration)||!!star;
-  if(noteOut&&!u.auto&&!wrote&&!u.enters&&!s_(j.change))throw Error('The narrator skipped your note. Hit Try again, or pick another model for everyone else.');
+  if(noteOut&&!u.auto&&!wrote&&!u.enters&&!s_(j.change)&&(j.note_for_others===true||!p))throw Error('The narrator skipped your note. Hit Try again, or pick another model for everyone else.');
   if(star){c=c||{};c.parts=[...(c.parts||(s_(c.narration)?guess(tidy(s_(c.narration))):[])),star];c.narration=c.parts.map(x=>x.t).join('\n\n')}
   c=c||{};const n=c.parts?s_(c.narration):tidy(s_(c.narration)),parts=c.parts;j.beat_done=!!(b&&b.begun)&&(j.beat_done===true||c.beat_done===true);
   const raw_n=s_(j.nudge).slice(0,240);u.nudge=safeNudge(raw_n,his?'':u.text);u.nudgeCut=!!raw_n&&!u.nudge;
-  if(RETREAT.test(u.nudge||''))u.nudge='';S.scene=next;books(j);keepThreads(wv);u.cutTo=!his&&!p&&!u.side&&bo&&b.by==='side'?'beat':!his&&!p&&canCut()&&words(s_(wv.cutaway_because)).length>3&&/^(lead|star)$/.test(s_(wv.cutaway))?s_(wv.cutaway):'';S.tugs=[...S.tugs,[u.nudge,stage].filter(Boolean).join(' / ')].slice(-5);people(c);S.clock++;if(u.doNow&&b){b.status='done';b.go=false;delete b.beatDid;S.clock=0}
+  if(RETREAT.test(u.nudge||'')||(u.nudge||'').includes(him()))u.nudge='';S.scene=next;books(j);keepThreads(wv);u.cutTo=!his&&!p&&!u.side&&bo&&b.by==='side'?'beat':!his&&!p&&canCut()&&words(s_(wv.cutaway_because)).length>3&&/^(lead|star)$/.test(s_(wv.cutaway))?s_(wv.cutaway):'';S.tugs=[...S.tugs,[u.nudge,stage].filter(Boolean).join(' / ')].slice(-5);people(c);S.clock++;if(u.doNow&&b){b.status='done';b.go=false;delete b.beatDid;S.clock=0}
   if(his){after(j,true);Object.assign(u,{done:true,wants:true,seen:'',sc:'his',when:next.himTime});
     if(n)S.chat.push({id:uid(),who:'nar',text:n,parts,heSaw:true,sc:'his',when:u.when});splitChat();save();draw();return}
   if(!p)S.tab='hers';
@@ -1415,7 +1420,7 @@ function panel(){
     <label>How many recent messages he sees<small>More costs more.</small><input type="number" min="6" max="200" data-p="ctx" value="${esc(S.ctx)}"></label>
     <label>Text size<small>Drag it until it is easy on your eyes.</small><input type="range" min="15" max="28" data-p="size" value="${esc(S.size)}"></label>
     <label class="check"><input type="checkbox" data-c="hideKeys" ${S.hideKeys?'checked':''}> Hide the formatting guide above the text box</label>
-    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 40</p>
+    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 41</p>
     <div class="row"><button data-do="export">Download backup of this story</button><button data-do="import">Load backup</button></div><p class="hint">Loading a backup adds it as its own story, so it never replaces anything. Backups never include your key.</p>`
   }[tab]()}
 $('title').style.cursor='pointer';$('title').onclick=()=>{if(!working)openPanel('stories')};
