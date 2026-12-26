@@ -152,7 +152,7 @@ Thoughts carry what he does not say out loud. Never give the same information in
 Yes-and the scene. Move something forward in every reply.
 Trust his own read of things. When something is odd, get curious about it.`;
 const OLDFMT='Put actions and inner thoughts between asterisks. Put spoken words in quotation marks. Leave a blank line between paragraphs.\n';
-const fresh=()=>({v:8,spell:'',moved:{},skip:null,chaps:[],star:'',starPlot:'',tongues:false,smodel:'',sides:true,sideAt:0,cue:'',wmodel:'',lines:'',wnotes:'',tugs:[],ask:null,qa:[],lessons:'',castLessons:'',plans:[],ooc:[],talk:2,lore:[],cmodel:'',bmodel:'',pics:{},clues:[],theory:'',clueAt:'',title:'',arc:'',mem:[],saga:[],memAt:'',size:18,hideKeys:false,openAs:'him',tab:'hers',key:'',model:'',nmodel:'',temp:1,ctx:40,spent:0,
+const fresh=()=>({v:8,spell:'',moved:{},skip:null,chaps:[],star:'',starPlot:'',touched:0,tongues:false,smodel:'',sides:true,sideAt:0,cue:'',wmodel:'',lines:'',wnotes:'',tugs:[],ask:null,qa:[],lessons:'',castLessons:'',plans:[],ooc:[],talk:2,lore:[],cmodel:'',bmodel:'',pics:{},clues:[],theory:'',clueAt:'',title:'',arc:'',mem:[],saga:[],memAt:'',size:18,hideKeys:false,openAs:'him',tab:'hers',key:'',model:'',nmodel:'',temp:1,ctx:40,spent:0,
  char:{name:'',card:'',ideals:'',bonds:'',flaws:'',busy:'',knows:'',into:'',type:'',nick:'',others:true,notice:true,noAttach:false,pro:'he/him',react:REACT,rules:RULES,banned:BANNED},
  you:{name:'',pro:'she/her',seen:''},feel:{attraction:null,liking:0,attachment:0,why:''},looks:[],score:null,beats:[],clock:0,world:'',secret:'',opening:'',chat:[],notes:[],npcs:[],scene:{present:true,him:'',her:'',himTime:'',herTime:'',room:''}});
 /* a first name and a full name are one person */
@@ -184,12 +184,14 @@ function merge(d){const f=fresh();const o={...f,...d,char:{...f.char,...d.char},
 const SHARED=['key','model','nmodel','cmodel','bmodel','wmodel','smodel','sides','talk','temp','ctx','size','hideKeys','spent'],LIB='backstage-lib',SET='backstage-set',SLOT='backstage-s-';
 let loadFailed=false,lib=null;
 const rd=k=>JSON.parse(localStorage.getItem(k)),shared=()=>Object.fromEntries(SHARED.map(k=>[k,S[k]]));
-function loadSlot(){loadFailed=false;try{S=merge({...(rd(SET)||{}),...(rd(SLOT+lib.cur)||{})})}catch(e){loadFailed=true;S={...fresh(),...shared()}}}
+/* when the chat itself last changed here, so two open copies agree on which one is newer, even after a restart or a delete */
+var chatSig='';const sigOf=()=>{const t=JSON.stringify(S.chat);let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return t.length+':'+h};
+function loadSlot(){loadFailed=false;try{S=merge({...(rd(SET)||{}),...(rd(SLOT+lib.cur)||{})})}catch(e){loadFailed=true;S={...fresh(),...shared()}}chatSig=sigOf()}
 try{lib=rd(LIB)}catch(e){}
 if(lib&&lib.cur)loadSlot();
 else{lib={cur:Math.random().toString(36).slice(2),list:[]};try{const d=rd(KEY);if(d)S=merge(d)}catch(e){loadFailed=true}} /* the old single save is copied, never touched */
 const slotName=()=>S.title.trim()||S.char.name.trim()||'New story';
-function write(){localStorage.setItem(SET,JSON.stringify(shared()));const st={...S};SHARED.forEach(k=>delete st[k]);localStorage.setItem(SLOT+lib.cur,JSON.stringify(st));
+function write(){const sg=sigOf();if(sg!==chatSig){chatSig=sg;S.touched=Math.max(Date.now(),(S.touched||0)+1)}localStorage.setItem(SET,JSON.stringify(shared()));const st={...S};SHARED.forEach(k=>delete st[k]);localStorage.setItem(SLOT+lib.cur,JSON.stringify(st));
   const e=lib.list.find(x=>x.id===lib.cur);if(e)e.name=slotName();else lib.list.unshift({id:lib.cur,name:slotName()});localStorage.setItem(LIB,JSON.stringify(lib))}
 function save(){if(loadFailed)return;try{write()}catch(e){try{S.chat.filter(m=>m.snap).slice(0,-5).forEach(m=>delete m.snap);write()}catch(e){fail('This browser is out of room to save. Download a backup, then delete a story you do not need.')}}}
 function openSlot(id){save();lib.cur=id;undoCut=null;direct=false;loadSlot();if(!loadFailed)save();fail(loadFailed?'That story could not be opened, so nothing is being saved over it.':'')}
@@ -1000,7 +1002,7 @@ function toggleSide(on){if(!on&&mic?.to==='sidebox')micStop();document.body.clas
 /* ---------- another tab changed this story ---------- */
 let outside=null;
 function takeOutside(busy){if(!outside||working)return;const d=outside;outside=null;
-  if(!document.querySelector('#list textarea')&&!mic&&!busy&&(d.chat||[]).length>S.chat.length){loadSlot();undoCut=null}
+  if(!document.querySelector('#list textarea')&&!mic&&!busy&&(d.touched||0)>(S.touched||0)){loadSlot();undoCut=null}
   else{for(const k of ['char','you','lessons','castLessons','spell','world','secret','arc','lore','opening','title','beats','clues','theory','clueAt','lines','wnotes','notes','star','starPlot','tongues'])if(d[k]!==undefined)S[k]=d[k];
     for(const n of d.npcs||[]){const o=S.npcs.find(x=>x.name.toLowerCase()===n.name.toLowerCase());if(o){o.sheet=n.sheet;if(n.base!==undefined)o.base=n.base;o.card=n.card}else S.npcs.push(n)}S=merge({...S})}
   save();if($('panel').classList.contains('open')){if(!$('pg').contains(document.activeElement))panel()}else if(!document.querySelector('#list textarea'))draw()}
@@ -1296,7 +1298,7 @@ function panel(){
     <label>How many recent messages he sees<small>More costs more.</small><input type="number" min="6" max="200" data-p="ctx" value="${esc(S.ctx)}"></label>
     <label>Text size<small>Drag it until it is easy on your eyes.</small><input type="range" min="15" max="28" data-p="size" value="${esc(S.size)}"></label>
     <label class="check"><input type="checkbox" data-c="hideKeys" ${S.hideKeys?'checked':''}> Hide the formatting guide above the text box</label>
-    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 33</p>
+    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 34</p>
     <div class="row"><button data-do="export">Download backup of this story</button><button data-do="import">Load backup</button></div><p class="hint">Loading a backup adds it as its own story, so it never replaces anything. Backups never include your key.</p>`
   }[tab]()}
 $('title').style.cursor='pointer';$('title').onclick=()=>{if(!working)openPanel('stories')};
