@@ -1002,11 +1002,13 @@ function toggleSide(on){if(!on&&mic?.to==='sidebox')micStop();document.body.clas
 /* ---------- another tab changed this story ---------- */
 let outside=null;
 function takeOutside(busy){if(!outside||working)return;const d=outside;outside=null;
-  if(!document.querySelector('#list textarea')&&!mic&&!busy&&(d.touched||0)>(S.touched||0)){loadSlot();undoCut=null}
-  else{for(const k of ['char','you','lessons','castLessons','spell','world','secret','arc','lore','opening','title','beats','clues','theory','clueAt','lines','wnotes','notes','star','starPlot','tongues'])if(d[k]!==undefined)S[k]=d[k];
+  /* an idle copy only ever listens. It writes back only when its own chat is the newer one */
+  const mine=!!busy||(S.touched||0)>(d.touched||0);if(!mine){const was=chatSig;loadSlot();if(chatSig!==was)undoCut=null}
+  else{for(const k of ['char','you','lessons','castLessons','spell','world','secret','arc','lore','opening','title','beats','clues','theory','clueAt','lines','wnotes','notes','star','starPlot','tongues','pics'])if(d[k]!==undefined)S[k]=d[k];
     for(const n of d.npcs||[]){const o=S.npcs.find(x=>x.name.toLowerCase()===n.name.toLowerCase());if(o){o.sheet=n.sheet;if(n.base!==undefined)o.base=n.base;o.card=n.card}else S.npcs.push(n)}S=merge({...S})}
-  save();if($('panel').classList.contains('open')){if(!$('pg').contains(document.activeElement))panel()}else if(!document.querySelector('#list textarea'))draw()}
-addEventListener('storage',e=>{if(e.key!==SLOT+lib.cur||!e.newValue)return;try{outside=JSON.parse(e.newValue)}catch(x){return}takeOutside()});
+  if(mine)save();if($('panel').classList.contains('open')){if(!$('pg').contains(document.activeElement))panel()}else if(!document.querySelector('#list textarea'))draw()}
+function shareList(){try{const l=rd(LIB);if(l&&Array.isArray(l.list)&&(l.list.some(x=>x.id===lib.cur)||!lib.list.some(x=>x.id===lib.cur)))lib.list=l.list}catch(e){}}
+addEventListener('storage',e=>{if(e.key===LIB&&e.newValue){shareList();return}if(e.key!==SLOT+lib.cur||!e.newValue)return;try{outside=JSON.parse(e.newValue)}catch(x){return}takeOutside()});
 /* ---------- time skip: small pieces, and nothing is part of the story until she keeps it ---------- */
 const skipBase=()=>`${pron()}
 ${field('ABOUT '+him(),S.char.card.slice(0,1800))}${field('WHAT ANYONE CAN SEE ABOUT '+her(),S.you.seen)}${field('WORLD',S.world)}${field('NICKNAMES. Every name on a line is the same person',S.spell)}${LINES()}${field('HOW THINGS WORK HERE',lore(S.skip.text+' '+recent(3)))}
@@ -1103,7 +1105,8 @@ const blank=t=>{const d=JSON.parse(t);return !(d.chat||[]).length&&!s_(d.char?.c
 const b64=t=>{const u=new TextEncoder().encode(t);let o='';for(let i=0;i<u.length;i+=32768)o+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(o)};
 async function gh(path,o={}){const c=cloudGet();const r=await fetch(`https://api.github.com/repos/${c.repo}${path}`,{cache:'no-store',...o,headers:{Authorization:'Bearer '+c.token,Accept:o.raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}});return r}
 const ghWhy=r=>Error(r.status===401?'GitHub did not accept the access key. It may have expired.':r.status===403?'GitHub said no. The access key needs permission to read and write Contents.':r.status===404?'GitHub could not find that project, or the key is not allowed into it.':'GitHub answered with error '+r.status+'.');
-async function cloudSync(){const c=cloudGet();if(!c.token||!c.repo||loadFailed)return;if(cloudBusy){cloudAgain=true;return}cloudBusy=true;cloudSay('Checking…');
+async function cloudSync(){if(!navigator.locks)return cloudRun();return navigator.locks.request('backstage-sync',{ifAvailable:true},l=>{if(l){shareList();return cloudRun()}cloudSoon(4000)})}
+async function cloudRun(){const c=cloudGet();if(!c.token||!c.repo||loadFailed)return;if(cloudBusy){cloudAgain=true;return}cloudBusy=true;cloudSay('Checking…');
   try{
     let r=await gh('/contents/stories');let files=[];
     if(r.status===404){const q=await gh('');if(!q.ok)throw ghWhy(q);if((await q.json()).private!==true)throw Error('That project is public, so I will not put your stories in it. Make it private first.')}
@@ -1298,7 +1301,7 @@ function panel(){
     <label>How many recent messages he sees<small>More costs more.</small><input type="number" min="6" max="200" data-p="ctx" value="${esc(S.ctx)}"></label>
     <label>Text size<small>Drag it until it is easy on your eyes.</small><input type="range" min="15" max="28" data-p="size" value="${esc(S.size)}"></label>
     <label class="check"><input type="checkbox" data-c="hideKeys" ${S.hideKeys?'checked':''}> Hide the formatting guide above the text box</label>
-    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 35</p>
+    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 36</p>
     <div class="row"><button data-do="export">Download backup of this story</button><button data-do="import">Load backup</button></div><p class="hint">Loading a backup adds it as its own story, so it never replaces anything. Backups never include your key.</p>`
   }[tab]()}
 $('title').style.cursor='pointer';$('title').onclick=()=>{if(!working)openPanel('stories')};
