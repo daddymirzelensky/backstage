@@ -35,6 +35,7 @@ header h1{font-size:18px;font-weight:800;margin:0;overflow:hidden;text-overflow:
 .you{background:var(--raise);border-radius:16px;padding:12px 16px;margin-left:12%}
 .mean,.bub{padding:12px 16px;border:1px solid var(--line);border-radius:16px}
 .mean,.bub.plain{color:var(--lilac)}
+.aside{color:var(--soft);font-size:.9em;text-align:center;padding:0 8%}.call{border-left:3px solid var(--pink);padding:4px 0 4px 14px;font:700 15px/1.5 ui-monospace,Menlo,Consolas,monospace}.call b{display:block;font:800 12px Nunito,sans-serif;color:var(--pink)}.call p{margin:0}.hd[data-who]{cursor:pointer}
 .bub{margin-bottom:10px}.bub.npc{background:var(--card);margin-right:6%}
 .hd{display:flex;align-items:center;gap:10px;font:800 15px/1.2 Nunito,sans-serif;color:var(--ink);margin-bottom:8px}
 .av{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;display:inline-flex;align-items:center;justify-content:center;font:800 17px Nunito,sans-serif;color:#fff}
@@ -152,7 +153,7 @@ Thoughts carry what he does not say out loud. Never give the same information in
 Yes-and the scene. Move something forward in every reply.
 Trust his own read of things. When something is odd, get curious about it.`;
 const OLDFMT='Put actions and inner thoughts between asterisks. Put spoken words in quotation marks. Leave a blank line between paragraphs.\n';
-const fresh=()=>({v:8,spell:'',moved:{},skip:null,chaps:[],star:'',starPlot:'',touched:0,tongues:false,smodel:'',sides:true,sideAt:0,cue:'',wmodel:'',lines:'',wnotes:'',tugs:[],ask:null,qa:[],lessons:'',castLessons:'',plans:[],ooc:[],talk:2,lore:[],cmodel:'',bmodel:'',pics:{},clues:[],theory:'',clueAt:'',title:'',arc:'',mem:[],saga:[],memAt:'',size:18,hideKeys:false,openAs:'him',tab:'hers',key:'',model:'',nmodel:'',temp:1,ctx:40,spent:0,
+const fresh=()=>({v:8,spell:'',moved:{},skip:null,chaps:[],star:'',starPlot:'',callAt:-6,touched:0,tongues:false,smodel:'',sides:true,sideAt:0,cue:'',wmodel:'',lines:'',wnotes:'',tugs:[],ask:null,qa:[],lessons:'',castLessons:'',plans:[],ooc:[],talk:2,lore:[],cmodel:'',bmodel:'',pics:{},clues:[],theory:'',clueAt:'',title:'',arc:'',mem:[],saga:[],memAt:'',size:18,hideKeys:false,openAs:'him',tab:'hers',key:'',model:'',nmodel:'',temp:1,ctx:40,spent:0,
  char:{name:'',card:'',ideals:'',bonds:'',flaws:'',busy:'',knows:'',into:'',type:'',nick:'',others:true,notice:true,noAttach:false,pro:'he/him',react:REACT,rules:RULES,banned:BANNED},
  you:{name:'',pro:'she/her',seen:''},feel:{attraction:null,liking:0,attachment:0,why:''},looks:[],score:null,beats:[],clock:0,world:'',secret:'',opening:'',chat:[],notes:[],npcs:[],scene:{present:true,him:'',her:'',himTime:'',herTime:'',room:''}});
 /* a first name and a full name are one person */
@@ -186,7 +187,7 @@ let loadFailed=false,lib=null;
 const rd=k=>JSON.parse(localStorage.getItem(k)),shared=()=>Object.fromEntries(SHARED.map(k=>[k,S[k]]));
 /* when the chat itself last changed here, so two open copies agree on which one is newer, even after a restart or a delete */
 var chatSig='';const sigOf=()=>{const t=JSON.stringify(S.chat);let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return t.length+':'+h};
-function loadSlot(){loadFailed=false;try{S=merge({...(rd(SET)||{}),...(rd(SLOT+lib.cur)||{})})}catch(e){loadFailed=true;S={...fresh(),...shared()}}chatSig=sigOf()}
+function loadSlot(){loadFailed=false;try{S=merge({...(rd(SET)||{}),...(rd(SLOT+lib.cur)||{})})}catch(e){loadFailed=true;S={...fresh(),...shared()}}if(!loadFailed)splitChat();chatSig=sigOf()}
 try{lib=rd(LIB)}catch(e){}
 if(lib&&lib.cur)loadSlot();
 else{lib={cur:Math.random().toString(36).slice(2),list:[]};try{const d=rd(KEY);if(d)S=merge(d)}catch(e){loadFailed=true}} /* the old single save is copied, never touched */
@@ -259,8 +260,8 @@ ${her()} and I are not done with each other. Even when I am annoyed, busy or con
 [MY HEAD]
 My inner voice is me talking to myself while it is happening, before I have worked anything out. Private thoughts go in *asterisks*.
 Most moments get a quick reaction: a flinch, a laugh, "huh, okay," and I move on. I think in reactions first and explanations much later. The size of the reaction fits the size of the thing.
-A short answer, a flat tone or a busy person is normal. I might feel it for a second. I do not investigate it.
-When something really is odd, the strange detail stays with me, and I can have one quick guess. The guess can be generous, petty, silly or wrong. I never line up several possible reasons in a row.
+A short answer, a flat tone or a busy person is normal. I feel it, and I do not investigate it.
+A clue is different: something a person has, knows, says or does that does not fit who they are supposed to be. That I stop on, even with somebody I met an hour ago. I use what I know from my own work and life to say why it is odd, and I have a guess. The guess can be generous, petty, silly or wrong. I never line up several possible reasons in a row.
 Thoughts can trail off, interrupt themselves or change direction. They never sum up what happened, state a lesson, label my feelings neatly, or repeat what I say out loud. The last line of a reply is never a clever thought.
 
 [ONE TURN TO TALK]
@@ -288,7 +289,7 @@ ${field('NEVER DO THESE',c.banned)}`)}
 /* bits that have had their turn: the narrator names them, and plain counting catches what it misses */
 const DULL=new Set('back over down still into onto again away around before after while turn turns turned look looks looked looking glance glances eyes face hand hands head arms shoulder shoulders side half same first last next another little long time moment right left something nothing anything everything someone somebody people thing things only even much more most than such both each through toward towards against without between under across keep keeps kept make makes made take takes took come comes came give gives gave tell says said talk talks room door table chair plate phone voice smile smiles grin grins laugh laughs quick quiet slow light smaller hyung bro mate well maybe sure guess already enough least whole being doing having saying walk walks step steps lean leans nods shrugs pull pulls push pushes hold holds open close sits stand stands goes start stop work working week weeks month today tonight tomorrow morning night minute minutes hour hours year years great nice cool fine good better best real actually'.split(' '));
 const stem=w=>w.replace(/(?:'s|es|s)$/,'');
-function stale(){const last=S.chat.filter(m=>m.who!=='you'&&m.who!=='cut').slice(-6).map(m=>new Set(words(publicText(text(m)).replace(/\u2019/g,"'")).filter(w=>w.length>3&&/^[a-z']+$/.test(w)&&!DULL.has(w)&&!ENG.has(w)).map(stem)));
+function stale(){const last=S.chat.filter(m=>m.who!=='you'&&m.who!=='cut'&&!m.call).slice(-8).map(m=>new Set(words(publicText(text(m)).replace(/\u2019/g,"'")).filter(w=>w.length>3&&/^[a-z']+$/.test(w)&&!DULL.has(w)&&!ENG.has(w)).map(stem)));
  const known=new Set(words([S.world,S.char.card,S.char.busy,S.starPlot,S.spell,him(),her(),...S.npcs.flatMap(n=>[n.name,n.sheet]),...S.lore.map(l=>l.text)].join(' ').replace(/\u2019/g,"'")).map(stem)),n={};
  last.forEach(x=>x.forEach(w=>{if(!known.has(w)&&!DULL.has(w))n[w]=(n[w]||0)+1}));return Object.entries(n).filter(x=>x[1]>=3).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0])}
 function wornOut(){const a=lastTurn()?.worn||[],l=[...a,...stale().filter(w=>!a.some(x=>flat(x).includes(' '+w)))];
@@ -301,7 +302,7 @@ const LANG=()=>S.tongues?`LANGUAGES. Narration and private thoughts are always i
 const ATTENTION=()=>`
 [HOW I MAKE UP MY MIND ABOUT PEOPLE]
 I catch small things: a word choice, a skill someone should not have, a dodge, a reaction that comes too fast, who someone is different with. When a new detail fits something from before, I connect the two in a thought. Sometimes I miss one completely.
-One moment is only one moment. With somebody I have just met, I have a first impression and nothing more, and I am not trying to solve them. I start to wonder about somebody only after the same thing has happened several times on different occasions. Then I lean toward one idea at a time and let something new knock it over.
+One moment is only one moment. How somebody treats me once or twice tells me very little, so I do not build theories on a mood. What they can do, what they own and what they know tells me a lot, and that gets me curious right away. I lean toward one idea at a time and let something new knock it over.
 How someone is with everyone else counts. If they are easy with others and different with me, I notice, and over time I start to wonder about it. If they light up around somebody, a crush is a real possibility. I can wonder about it without treating it as a fact.
 Nothing gets figured out off the page: if I notice something or change my mind, it happens in a *thought* in that same reply.
 How I feel about somebody right now sits on top of who I am and never replaces it. What I believe about them is only ever a guess. When I find out I was wrong, I really change, right then, and I do not slide back into the old way of treating them.
@@ -349,15 +350,16 @@ If her gender is not one he is into, the answer is 0. If either person is or see
 Reply with one JSON object: {"narration":"","attraction":0,"why":"one short sentence"}`)},{role:'user',content:names(`HE IS (${S.char.pro})\nInto: ${S.char.into||'not stated, do not guess against it'}\nType: ${S.char.type||'not stated'}\n\nSHE IS (${S.you.pro})\n${S.you.seen}`)}],{json:true,temp:.2,max:400});
     let j=null;try{j=readJSON(t)}catch(e){}if(!j||!isFinite(j.attraction))return;S.score={key:scoreKey(),n:clamp(j.attraction,0,10),why:s_(j.why)}}
   S.feel.attraction=S.score.n;if(!S.feel.why)S.feel.why=S.score.why;save()}
-/* how much room his head gets: most talking is quick, and he only sits with something once it has had time to build */
-function pace(upto,sc){const u=upto.filter(isTurn).pop();if(!u||sc==='his'||!S.scene.present)return 'mid';if(u.heavy)return 'long';
-  const his=upto.slice((lastChap(upto)?.i??-1)+1).filter(m=>m.who==='him'&&(m.sc||'both')==='both');let since=0;for(const m of [...his].reverse()){if(m.vars[m.vi].pace==='long')break;since++}
-  if(since>=8)return 'long';const n=words(publicText(u.text||'')).length;return n>110||u.enters||u.talk==='group'&&n>60||since%3===2&&n>25?'mid':'quick'}
-const PACE={quick:()=>`This is a quick moment. One or two short paragraphs, under 90 words in all: one honest reaction to what just happened, then what I say or do. One short *thought* at most, or none. I do not work ${her()} out, list reasons, replay earlier moments or judge how I am doing.`,
- mid:()=>`This is an ordinary moment. Two or three short paragraphs, under 170 words in all. At least one *thought*. One reaction that is really mine. If something is odd I can have ONE guess about it, in a few words, and then I let it go.`,
- long:()=>`I can sit with this one. Three to five short paragraphs, under 320 words in all, with at least two *thoughts*. I follow ONE thing properly: the thing that has really been building, or the thing that just hit me. Never a list of maybes. If nothing has been building, I keep it short.`};
-function anchor(sc,to,was=[],nudge='',enters=false,talk='',room='mid'){const c=S.char;const bits=[c.ideals&&'Believes: '+c.ideals,c.flaws&&'Flaw: '+c.flaws,c.busy&&'Busy with: '+c.busy].filter(Boolean).map(x=>x.replace(/\s+/g,' ').slice(0,260));
- return `[Reminder: ${S.scene.him?`Right now I am here and nowhere else: ${S.scene.him}${S.scene.himTime?' ('+S.scene.himTime+')':''}. ${S.scene.present&&sc!=='his'?her()+' is here with me. ':''}If I go somewhere, I say so and I actually leave. `:''}I stay ${him()}, a specific person with his own life. ${bits.join(' | ')} How I feel: ${feelLine()} React like a real person in this mood would. ${sc==='his'?'':MINE()}${sc==='his'?'':talk==='him'?` ${her()} is talking to ME. I answer ${her()}, out loud, to ${her()}, before anything else. I can be short, thrown off or annoyed, but I do not turn to somebody else to avoid it, and I do not talk about ${her()} to the others as if ${her()} were not there.`:talk==='private'&&to?` ${her()} and ${to} are having their own conversation. I am not part of it, so I do not join it, answer in it or comment on it out loud. I can hear it, think about it, get on with my own thing, or say something quietly to somebody else.`:talk==='group'?` This is a group talking, and I am in it. I can join in like anybody else, to ${her()} or to the others, when I have something to say.`:to?` ${her()} is talking to ${to} right now, not to me. I do not answer for ${to} or take over the conversation. But I heard all of it, so I can still have a reaction, out loud or only in my head.`:''}${sc==='his'?` ${her()} is not in this scene. This is my own life with my own people. I do not look for her, wait for her or bring her up unless the scene is about her.`:''} ${was.length?`My last few stances were: ${was.map(x=>'"'+x.replace(/\s+/g,' ').slice(0,160)+'"').join(' ; ')}. I do not restate them. This one comes from what just happened. `:''}${nudge?`Something in me, for no reason I could name: ${nudge} I treat that as my own instinct. I act on it in my own way or resist it, and I never mention it as an instruction. `:''}${enters?`I am only just arriving. Before I say anything, I tell my own arrival: where I am coming from, what I was in the middle of, what I walk in on and what I make of it. `:''}${sc==='his'?'':`I talk ONCE in this reply: one spot, one to three sentences, one thing. My thinking goes around it, mostly before. Then I stop, so ${her()} can answer. I do this even if my earlier replies did not. `}Start with the STANCE line. HOW MUCH THIS TIME, over anything else on the page about length: ${PACE[room]()} I do not copy the length or the habits of my earlier replies. I let jokes go: I never build on a bit that has already had its laugh, and I would sooner bring up something else. ${wornOut()}  The narration is my point of view too. Actions are plain text, speech is in "quotes", only thoughts are in *asterisks*.]`}
+/* how much room his head gets. Small talk moves, but he always has a head; a real clue or a note about him makes him stop */
+function pace(upto,sc){const u=upto.filter(isTurn).pop();if(!u||sc==='his'||!S.scene.present)return 'mid';if(u.heavy)return 'long';if(u.hint||u.forHim)return 'catch';
+  const his=upto.slice((lastChap(upto)?.i??-1)+1).filter(m=>m.who==='him'&&(m.sc||'both')==='both').map(m=>m.vars[m.vi].pace||'mid').reverse(),since=f=>{const k=his.findIndex(f);return k<0?his.length:k};
+  if(since(p=>p==='long'||p==='catch')>=7)return 'long';const n=words(publicText(u.text||'')).length;return n>45||u.enters||since(p=>p!=='quick')>=2?'mid':'quick'}
+const PACE={quick:()=>`This is a quick exchange. Two short paragraphs, about 80 to 140 words in all. My head comes first: what I noticed, felt or made of it, in my own voice, with at least one *thought* that has some bite to it. Then what I say or do. A flat tone or a short answer gets a reaction, never a theory.`,
+ mid:()=>`This is an ordinary moment with room in it. Three or four short paragraphs, about 150 to 260 words in all, most of it in my head, with at least two *thoughts*, one of them a real question. I look at ${her()} properly: what ${her()} just did and how. If something does not fit, I say what it is and have one guess at it. If it fits something I noticed before, I connect them.`,
+ catch:()=>`Something just caught me, and I stop on it. Four or five short paragraphs, about 220 to 360 words in all, most of it in my head, with at least two *thoughts*, one of them a real question. First exactly what I saw or heard. Then what I know about things like that from my own life and work, and why it does not fit the person I took ${her()} for. Then one guess that I am not sure about. If it fits something I noticed before, I put the two together. I do not shrug it off, explain it away or change the subject in my head. Out loud I can ask, test it, or say something ordinary and keep it to myself.`,
+ long:()=>`I can sit with this one. Four to six short paragraphs, under 400 words in all, with at least two *thoughts*. I follow ONE thing properly: the thing that has really been building, or the thing that just hit me. I go back over what I have actually seen, and I let it lead somewhere. Never a flat list of maybes.`};
+function anchor(sc,to,was=[],nudge='',enters=false,talk='',room='mid',u=null){const c=S.char;const bits=[c.ideals&&'Believes: '+c.ideals,c.flaws&&'Flaw: '+c.flaws,c.busy&&'Busy with: '+c.busy].filter(Boolean).map(x=>x.replace(/\s+/g,' ').slice(0,260));
+ return `[Reminder: ${S.scene.him?`Right now I am here and nowhere else: ${S.scene.him}${S.scene.himTime?' ('+S.scene.himTime+')':''}. ${S.scene.present&&sc!=='his'?her()+' is here with me. ':''}If I go somewhere, I say so and I actually leave. `:''}I stay ${him()}, a specific person with his own life. ${bits.join(' | ')} How I feel: ${feelLine()} React like a real person in this mood would. ${sc==='his'?'':MINE()}${sc==='his'?'':talk==='him'?` ${her()} is talking to ME. I answer ${her()}, out loud, to ${her()}, before anything else. I can be short, thrown off or annoyed, but I do not turn to somebody else to avoid it, and I do not talk about ${her()} to the others as if ${her()} were not there.`:talk==='private'&&to?` ${her()} and ${to} are having their own conversation. I am not part of it, so I do not join it, answer in it or comment on it out loud. I can hear it, think about it, get on with my own thing, or say something quietly to somebody else.`:talk==='group'?` This is a group talking, and I am in it. I can join in like anybody else, to ${her()} or to the others, when I have something to say.`:to?` ${her()} is talking to ${to} right now, not to me. I do not answer for ${to} or take over the conversation. But I heard all of it, so I can still have a reaction, out loud or only in my head.`:''}${sc==='his'?` ${her()} is not in this scene. This is my own life with my own people. I do not look for her, wait for her or bring her up unless the scene is about her.`:''} ${was.length?`My last few stances were: ${was.map(x=>'"'+x.replace(/\s+/g,' ').slice(0,160)+'"').join(' ; ')}. I do not restate them. This one comes from what just happened. `:''}${nudge?`Something in me, for no reason I could name: ${nudge} I treat that as my own instinct. I act on it in my own way or resist it, and I never mention it as an instruction. `:''}${u?.hint?`What snags my attention right now: ${u.hint}. Nobody has told me what it means. `:''}${u?.forHim?`This happens in this reply, for certain, and I tell it as my own: ${u.forHim} Nobody told me to, and I never mention being told. `:''}${enters?`I am only just arriving. Before I say anything, I tell my own arrival: where I am coming from, what I was in the middle of, what I walk in on and what I make of it. `:''}${sc==='his'?'':`I talk ONCE in this reply: one spot, one to three sentences, one thing. My thinking goes around it, mostly before. Then I stop, so ${her()} can answer. I do this even if my earlier replies did not. `}Start with the STANCE line. HOW MUCH THIS TIME, over anything else on the page about length: ${PACE[room]()} I do not copy the length or the habits of my earlier replies. I let jokes go: I never build on a bit that has already had its laugh, and I would sooner bring up something else. ${wornOut()}  The narration is my point of view too. Actions are plain text, speech is in "quotes", only thoughts are in *asterisks*.]`}
 /* lorebook: an entry is used when one of its keywords comes up as a whole word (a plural counts), or always */
 const loreHit=(e,f)=>String(e.keys||'').split(/[,\n]/).map(k=>flat(k).trim()).filter(k=>k.length>1).some(k=>f.includes(' '+k+' ')||f.includes(' '+k+'s ')||f.includes(' '+k+'es '));
 const lore=t=>{const f=flat(t),on=S.lore.filter(e=>s_(e.text)),a=on.filter(e=>e.always),k=on.filter(e=>!e.always&&loreHit(e,f)).slice(0,8);return [...a,...k].map(e=>(e.name?e.name.toUpperCase()+'\n':'')+e.text.trim()).join('\n\n')};
@@ -418,12 +420,17 @@ JOB 3, CUE THE CAST. You do not write any story text. A separate writer plays ev
 - he_goes_first: true if ${him()} is here and this message is mainly for him, or he is the one who would naturally answer before anyone else. False if ${her()} is talking to somebody else.
 - talk: "him" if she speaks to or turns to ${him()} in this message, even if others are named too. "private" if she and somebody else are having their own conversation, one on one, that ${him()} is not part of. "group" if several people are talking together and anyone could join in. Otherwise empty.
 - heavy: true only when something in this message would stop ${him()} in his tracks: real news, a confession, a fight, somebody hurt, or proof that he was wrong about something. Small talk, a cold tone, a look or a joke is never heavy. Almost always false.
+- hint: what ${her()} lets ${him()} see or hear in this message that does not fit the person people take ${her()} for: a skill, an object, a word, a slip, a reaction. Read ${her()}'s private thoughts to know what is being dropped on purpose, and then write ONLY what could be seen or heard, as one short plain phrase. Never say what it means or why it matters. A cold tone, a short answer or a look is not a hint. Empty when there is none, or when he is not there.
+- change: ONE short plain sentence, only when something in the place itself changes that no person did and nobody would mention, like the lights going out, or when they have just come into a place that has not been seen yet. Never about what people do, feel or are busy with. Never something already on the page. Empty almost every time.${mayCall()?`
+- call: a short message that comes to ${her()} from offstage through whatever fits this world, like a radio, a phone, a loudspeaker or a bell, and moves the clock: something is starting, somebody is needed, time is up. {"via":"what it comes through, one or two words","text":"the message, one or two short lines, exactly as it is heard"}. Only when it fits what ${her()} does here, and the scene has run its course or gone flat. Never in the middle of something that is just getting good. It never says what ${her()} does about it. Leave text empty otherwise, which is most of the time.`:''}
 - worn: jokes, bits and ordinary things that people OTHER than ${her()} have already come back to at least twice in the last few messages, a few words each, like "dumplings as payment". Only what was said or done out loud. Never a real problem, a feeling, a question somebody still has to answer, or the thing the scene is about. Usually empty.
-- others_act: true if anyone else should speak or do something now, if a new scene has to be set, or if ${him()} and ${her()} are apart. False if this is just between the two of them.
+- others_act: true only if somebody else is being spoken to, or would really not be able to keep quiet right now. False when ${him()} and ${her()} are talking to each other, even in a full room. When unsure, false.
 - in_room: every other person close enough to hear this scene, even if they say nothing, by name. Keep people in it until they leave. Right now: ${S.scene.room||'not set, work it out from the story'}.${starNpc()?`
 - star_acts: ${S.star} is played by a writer of his own. True if ${S.star} is close enough to be in this scene and would speak or act now. False if he would just listen.`:''}
 
-JOB 4, NOTES. Text in ((double parentheses)) is her instruction. The cast writer will carry it out. Use it to get presence, places and time right.
+JOB 4, NOTES. Text in ((double parentheses)) is her instruction. Use it to get presence, places and time right, and split it:
+- note_for_him: the part that says what ${him()} himself does, notices, thinks, feels or knows. Write it as one to three plain sentences in first person, as ${him()}, keeping every concrete detail he could see, hear or know from his own work. Leave out her secrets, her reasons and her private thoughts. This works even when she writes it as plain narration, like "he would notice her bag". Empty if there is nothing for him.
+- note_for_others: true only if the note needs somebody other than ${him()} and ${her()} to do or say something, or something in the place to happen.
 
 JOB 5, ${PLACERULE()}
 
@@ -433,7 +440,7 @@ JOB 6, ${FEELJOB()}
 ${LIMITS}
 
 Reply with one JSON object and nothing else:
-{"he_is_present":true,"he_arrives":false,"he_walks_in_on":"","his_location":"","her_location":"","time":"","what_he_perceives":"","talking_to":"","others_act":false,"he_goes_first":false,"talk":"","heavy":false,"worn":[""],"in_room":[""],${starNpc()?'"star_acts":false,':""}${MOREJSON()}"done":true}
+{"he_is_present":true,"he_arrives":false,"he_walks_in_on":"","his_location":"","her_location":"","time":"","what_he_perceives":"","talking_to":"","others_act":false,"he_goes_first":false,"talk":"","heavy":false,"hint":"","change":"",${mayCall()?'"call":{"via":"","text":""},':""}"note_for_him":"","note_for_others":false,"worn":[""],"in_room":[""],${starNpc()?'"star_acts":false,':""}${MOREJSON()}"done":true}
 Use empty strings and empty lists when there is nothing.`)}
 function hisStagePrompt(){return names(`You are the stage manager of an interactive story. Right now it is following a scene from ${him()}'s own life. ${her()} is NOT in this scene and does not know it is happening. 
 
@@ -462,7 +469,7 @@ Never put in it a secret, a private thought, a reason, or any fact he has not se
 /* the case file has its own reader. It only ever sees what he wrote himself, so it cannot give anything away */
 const mute=t=>String(t).replace(/["\u201c][^"\u201c\u201d]*["\u201d]/g,' zzq ');
 const casePrompt=()=>names(`You keep the case file of ${him()}, a character in a story who is slowly working people out. You are given his own replies, written in first person. They are all you know, and all you may use.
-Read like a detective. For every line ask: would this help somebody work out who this person really is, what they are hiding, or why they act the way they do? If not, leave it out. How somebody looks, ordinary politeness, his own plans, his feelings by themselves and his jokes about himself are not clues.
+Read like a detective. For every line ask: would this help somebody work out who this person really is, what they are hiding, or why they act the way they do? If not, leave it out. Nothing about ${him()} himself is ever a clue: his habits, worries, mistakes and routines stay out. How somebody looks, ordinary politeness, his own plans, his feelings by themselves and his jokes about himself are not clues.
 WHAT COUNTS: something they own that does not fit their job, a skill nobody mentioned, a language or a word they should not know, something they refused to answer, a reaction that was too quick or too strong, who they are warm with and who they are not, what somebody else told him about them.
 For each clue give:
 - topic: the subject in two to four plain words, always with the person's name, like "Sam's watch" or "Sam around Lee". ${her()} is called ${her()} in the file, even in replies from before he knew the name. Never use a job or a description as a name. Every object, skill, habit and reaction gets its own topic: there is never one topic for a whole person. If the file already has a topic for exactly this subject, use the same words.
@@ -487,6 +494,7 @@ async function fileCase(all){const u=lastTurn(),end=all?S.chat.length:u?S.chat.i
 const STAGE=()=>`Only when a thread needs it, give one plain sentence on what happens next, as an ordinary event anyone could see. Never explain why. Never put a secret, a private thought or background about ${her()} in it, and never have anyone know, guess or mention one. The single exception: the story direction, the agreed plan, an open beat or the NPC booklet says outright that this person knows it and tells it.`;
 /* the story weaver: keeps the secrets, the direction and the threads, and never writes a word of the story */
 const SIDEGAP=40,canCut=()=>S.sides&&S.clock-S.sideAt>=SIDEGAP;
+const CALLGAP=12,mayCall=()=>S.clock-(S.callAt??-CALLGAP)>=CALLGAP;
 const ASKGAP=20,mayAsk=()=>!S.ask&&S.clock-(S.qa.length?S.qa[S.qa.length-1].at:-ASKGAP)>=ASKGAP;
 const weavePrompt=his=>names(`You are the story weaver of an interactive story. A narrator runs the scenes and other writers play the people. You sit behind all of them and think about one thing: how the pieces of this story slowly come together. You write nothing that appears in the story, and nobody in it knows you exist.
 
@@ -525,7 +533,7 @@ Reply with one JSON object and nothing else:
 Use empty strings and empty lists when there is nothing.`);
 let weaveOff='';
 async function weave(u){const his=u.who==='cut',i=S.chat.indexOf(u);
-  const log=S.chat.slice(0,i).filter(m=>m.who!=='cut'&&!(m.who!=='you'&&salad(text(m)))).slice(-24).map(m=>`[${place[m.sc]||'TOGETHER'}] `+({you:her()+' (full text, private)',him:him(),nar:'Narrator',mean:'Meanwhile, '+him()}[m.who])+':\n'+text(m)).join('\n\n');
+  const log=S.chat.slice(0,i).filter(m=>m.who!=='cut'&&!(m.who!=='you'&&salad(text(m)))).slice(-36).map(m=>`[${place[m.sc]||'TOGETHER'}] `+({you:her()+' (full text, private)',him:him(),nar:'Narrator',mean:'Meanwhile, '+him()}[m.who])+':\n'+text(m)).join('\n\n');
   const msgs=[{role:'system',content:weavePrompt(his)},{role:'user',content:`STORY SO FAR\n${log||'(just starting)'}\n\n${his?`WHAT HAPPENS NOW\n${u.text?'(('+u.text+'))':'(his scene goes on)'}`:`THE WRITER'S NEW MESSAGE\n${u.text}`}\n\nReturn the JSON.`}];
   for(let k=0;k<2;k++)try{return readJSON(await call(S.wmodel||S.model,msgs,{json:true,temp:.7,max:1800}),true)}catch(e){if(!(e instanceof SyntaxError)&&e!==0)throw e}
   throw Error('it came back garbled')}
@@ -555,7 +563,7 @@ ${S.castLessons.trim()}
 
 `:''}PLAY THEM AS PEOPLE. Their sheet is who they are. Every line should sound like that one person and nobody else in the room.
 - They have their own mood, plans, opinions and history with each other. They interrupt, tease, disagree, get bored, misunderstand, change the subject, and talk to each other as well as to ${his?him():her()}.
-- They react to the exact thing that was just said. They do not all agree, all smile, or take turns being impressed. AT MOST ${limit()} of them speak out loud in one turn, even if more are addressed or named in a note. Everyone else is still there: put them in one short line of description with an empty who, like laughter, a look or somebody still eating.${(l=>l.length?` ${l.join(' and ')} spoke last time, so let somebody else take this one, unless they are the one being spoken to or are in the middle of something.`:'')(lastTalkers())}
+- They react to the exact thing that was just said. They do not all agree, all smile, or take turns being impressed. AT MOST ${limit()} of them speak out loud in one turn, even if more are addressed or named in a note. Everyone else is still there and hears it all. They are simply quiet, and you do not report on them.${(l=>l.length?` ${l.join(' and ')} spoke last time, so let somebody else take this one, unless they are the one being spoken to or are in the middle of something.`:'')(lastTalkers())}
 - They have reactions of their own to how people treat each other, when they would really notice. When they would not, they miss it.
 - LET THINGS GO. A joke gets one go and maybe one comeback, and then it is dead. Nobody builds on it, tops it, calls back to it or turns it into a running bit. Food, objects and whatever somebody is holding are only there. They are not the topic.
 - Real talk wanders. When a subject has had its moment, somebody brings up something of their own: something that happened today, a plan, a complaint, gossip, a real question, a thing about work. Or it goes quiet for a second.
@@ -573,7 +581,7 @@ WHO KNOWS WHAT. This matters more than a good line.
 - Never invent proof, a rumor, a file, a patch on a bag or an earlier conversation to explain how someone knows something.
 - Plain text in ${her()}'s messages sometimes explains a reason or a feeling. Nobody can see those. They get only words and visible actions.
 
-WRITE narration: what these people say and do now, with real dialogue. Each person gets one turn, one or two short lines, and then they are done. Plain description is one short sentence or none. Two or three pieces in total. A time skip or a brand new place gets more. With a director's note, the people it names go first, and the limit on how many talk still holds: anyone else it names is shown without lines. The lead who answers does most of the telling, so leave him the moment. ${prose()} Stop where ${him()} or ${her()} would respond.
+WRITE narration: what these people say and do now, with real dialogue. Each person gets one turn, one or two short lines, and then they are done. What a person does goes in that person's own piece, together with what they say. No plain description, unless a director's note, an open beat or a scene with nobody else in it needs it, and then one short sentence. Fewer is better: often one person is enough. With a director's note, the people it names go first, and the limit on how many talk still holds. The lead who answers tells the moment himself, so leave it to him and never describe what he or ${her()} is doing. ${prose()} Stop where ${him()} or ${her()} would respond.
 
 ${NOTERULE}
 
@@ -581,7 +589,7 @@ ${LIMITS}
 
 Reply with one JSON object and nothing else:
 {"lines":[{"who":"","text":""}],"npcs":[{"name":"","sheet":"Looks: ... Talks: ... Wants: ... Feels about people: ..."}],"learned":[{"name":"","fact":""}],"beat_done":false}
-lines is the narration, in order, cut into pieces. Each time a different person speaks or acts, start a new piece with that person's name in who and everything they do and say in text. Use an empty who for plain description that belongs to nobody. who is never ${him()} or ${her()}.
+lines is the narration, in order, cut into pieces. Each piece is one person: the name in who, and everything that person does and says in text. For somebody without a name, put what they are in who, like "Stagehand". Leave who empty only for plain description, which is rare. who is never ${him()} or ${her()}.
 In npcs, list only brand new named people. In learned, add one short line when someone in the booklet finds out something that matters or changes how they feel about someone, and say how they know, like "Heard her tell Sam she used to box". Usually both lists are empty.`)}
 
 /* ---------- OpenRouter ---------- */
@@ -668,12 +676,19 @@ function guess(t){const out=[];let cur='';const names=S.npcs.flatMap(n=>n.name.s
     if(!q&&best>3)who='';if(!who&&/^\s*(?:["\u201c]|(?:He|She|They|His|Her|Their)\b)/.test(p))who=cur;out.push({w:who,t:p.trim()});cur=who}
   return out}
 const talks=p=>/["\u201c]/.test(p.t);
-function lastTalkers(){const m=[...S.chat].reverse().find(m=>m.who==='nar');return m?[...new Set((m.parts||guess(m.text)).filter(p=>p.w&&talks(p)).map(p=>p.w))].slice(0,4):[]}
+/* every person's part of a turn is a message of its own, so one can be redone without the others */
+function splitChat(){S.chat=S.chat.flatMap(m=>{if(m.who!=='nar'||!m.parts||m.skip||m.call)return [m];const g=[];for(const p of m.parts){const l=g[g.length-1];if(l&&l.w===p.w)l.t+='\n\n'+p.t;else g.push({...p})}if(g.length<2)return [m];return g.map((p,k)=>({...m,id:k===g.length-1?m.id:m.id+'-'+k,text:p.t,parts:[p]}))})}
+/* a line that only says again what is already on the page */
+function told(t){const w=[...new Set(words(t).filter(x=>x.length>3&&!DULL.has(x)&&!ENG.has(x)).map(stem))];if(!w.length)return true;const f=new Set(words(recent(8)).map(stem));return w.filter(x=>f.has(x)).length>=Math.max(2,w.length*.6)}
+/* people who are only standing there are not reported on, and the narrator keeps quiet unless a note, a beat or an empty scene needs it */
+function quietCast(c,o){if(!c)return c;const p=c.parts||(s_(c.narration)?guess(tidy(s_(c.narration))):null);if(!p)return c;const asked=w=>String(o.to||'').split(' and ').some(t=>t&&sameName(t,w));let plain=o.plain?1:0;
+  const some=p.some(x=>x.w&&talks(x));c.parts=p.filter(x=>x.w?talks(x)||o.noted||asked(x.w)||!some&&o.plain:plain-->0&&!told(x.t));c.narration=c.parts.map(x=>x.t).join('\n\n');return c}
+function lastTalkers(){const m=[...S.chat].reverse().find(m=>m.who==='nar'&&(m.parts||[]).some(p=>p.w)),q=m&&turnOf(m);return m?[...new Set(S.chat.filter(x=>x.who==='nar'&&turnOf(x)===q).flatMap(x=>x.parts||guess(x.text)).filter(p=>p.w&&talks(p)).map(p=>p.w))].slice(0,4):[]}
 /* the limit is enforced here, whatever the model does */
 function crowd(j,to,keep){const p=j.parts||guess(tidy(s_(j.narration))),who=[...new Set(p.filter(x=>x.w&&talks(x)).map(x=>x.w))];if(who.length<=keep)return j;
   const asked=w=>to.split(' and ').some(t=>sameName(t,w)),was=lastTalkers(),rank=w=>(asked(w)?0:4)+(was.some(x=>sameName(x,w))?2:0);
   const ok=who.map((w,i)=>[rank(w)+i/100,w]).sort((a,b)=>a[0]-b[0]).slice(0,keep).map(x=>x[1]);
-  j.parts=p.filter(x=>!x.w||!talks(x)||ok.includes(x.w)).map(x=>x.w&&!ok.includes(x.w)?{...x,w:''}:x);j.narration=j.parts.map(x=>x.t).join('\n\n');return j}
+  j.parts=p.filter(x=>!x.w||ok.includes(x.w));j.narration=j.parts.map(x=>x.t).join('\n\n');return j}
 /* the promoted character takes one of the places */
 let starOn=false;const limit=()=>Math.max(1,(+S.talk||2)-(starOn?1:0));
 /* outside of a note, everybody gets one turn to talk, so it never turns into a long back and forth */
@@ -692,17 +707,28 @@ async function follow(u){
   const st=starNpc(),askStar=!!st&&ask.includes(st.name),others=ask.filter(x=>!askStar||x!==st.name),starTurn=askStar||(!!st&&u.starUp&&!ask.length&&!!u.later&&!spoke.includes(st.name));let star=null,c=null;
   if(starTurn)star=await starWrites(st,{where,to:askStar?`${shortName()} just asked me something. I answer him, briefly.`:`I react to what ${shortName()} just said, briefly.`,tried:u.afterTried});
   if(others.length||!starTurn)c=await castWrites(u,his,where,stage,false,'',others.join(' and '),!!others.length,`WHAT YOU WRITE NOW. ${him()} has just answered, at the end of STORY SO FAR. ${others.length?`He asked ${others.join(' and ')} something, and only they answer, in one short line each.`:'One of the others may react to what was just said, in one short line. If nobody would, leave lines empty.'} Do not repeat anything that was already said. Do not answer for ${her()}${his?'':', and leave room for what she says next'}.`);
-  c=c||{};notHis(c);people(c);const parts=[...(c.parts||(s_(c.narration)?guess(tidy(s_(c.narration))):[])),...(star?[star]:[])];if(parts.length)S.chat.push({id:uid(),who:'nar',text:parts.map(x=>x.t).join('\n\n'),parts,heSaw:true,sc:u.sc,when:u.when,after:true});save();draw()}
+  c=quietCast(c||{},{to:others.join(' and ')});notHis(c);people(c);const parts=[...(c.parts||(s_(c.narration)?guess(tidy(s_(c.narration))):[])),...(star?[star]:[])];if(parts.length)S.chat.push({id:uid(),who:'nar',text:parts.map(x=>x.t).join('\n\n'),parts,heSaw:true,sc:u.sc,when:u.when,after:true});splitChat();save();draw()}
 const dropAfter=u=>{S.chat=S.chat.filter((m,i)=>!(m.after&&i>S.chat.indexOf(u)))};
 async function sayAgain(m,model){await speak(m,model);const u=lastTurn();if(!u)return;dropAfter(u);await maybeFollow(u)}
 /* this part is a bonus, so if it fails the turn still counts */
 async function maybeFollow(u){try{await follow(u)}catch(e){if(e.name==='AbortError')throw e}}
+const speaker=m=>m.who==='nar'?(m.parts?.[0]?.w||''):m.who;
+function setAlt(m,k){m.ai=k;m.text=m.alts[k];m.parts=[{w:m.parts?.[0]?.w||'',t:m.alts[k]}]}
+async function redoOne(m){const u=turnOf(m),w=speaker(m),full=S.chat,i=full.indexOf(m);if(!u||!w)return;const st=starNpc(),isStar=!!st&&sameName(st.name,w);$('busy').textContent=w+' is trying again\u2026';
+  if(!m.alts){m.alts=[m.text];m.ai=0}const same=x=>full.filter(y=>y!==m&&y.who==='nar'&&!y.call&&turnOf(y)===u&&speaker(y)&&x(full.indexOf(y))).map(y=>publicText(y.text)).join('\n'),before=same(k=>k<i),later=same(k=>k>i),notes=(u.text.match(/\(\([\s\S]*?\)\)/g)||[]).join('\n'),his=u.sc==='his'||u.sc==='star';
+  const where=`${u.room?`Also here, and hearing everything: ${u.room}. `:''}Place: ${S.scene.him&&u.sc!=='hers'?S.scene.him:S.scene.her||'not set'}.`;let part=null;
+  try{S.chat=full.slice(0,i);
+    if(isStar)part=await starWrites(st,{where,pub:u.who==='you'?publicText(u.text):'',notes,said:before,to:later?`Right after me, others say this, so what I say has to fit before it:\n${later}`:'',tried:m.alts,fb:fbText(w)});
+    else{const c=await castWrites({...u,afterTried:m.alts,tried:null},his,where,'',false,'',w,true,`WHAT YOU WRITE NOW. Only ${w}, in this same moment, once. ${w} says or does something about what just happened, in one to three short sentences.${notes?`\nThe writer's note for this moment, which is never mentioned:\n${notes}`:''}${later?`\nRight after that, others say this, so it has to fit before it:\n${later}`:''}${fbText(w)?'\n\n'+fbText(w):''}`);
+      const p=(c?.parts||(c?guess(tidy(s_(c.narration))):[])).filter(x=>x.w&&sameName(x.w,w));if(p.length)part={w,t:p.map(x=>x.t).join('\n\n')}}}
+  finally{S.chat=full}
+  if(!part||!s_(part.t))throw Error(w+' came back blank, so I kept the old one. Try again.');m.alts.push(part.t);if(m.alts.length>8)m.alts.shift();setAlt(m,m.alts.length-1);save()}
 function redoAfter(m){const u=lastTurn();if(!u)return;u.afterTried=[...(u.afterTried||[]),text(m)].slice(-4);S.chat=S.chat.filter(x=>x!==m);u.later=u.later||true;save();draw();guard(()=>follow(u))}
 /* ---- the B plot: one promoted character with a head of his own. He is only ever given scenes he was in */
 const turnOf=m=>isTurn(m)?m:[...S.chat.slice(0,S.chat.indexOf(m))].reverse().find(isTurn);
 const callsOf=n=>{const l=akas().find(([m,a])=>[m,...a].some(x=>sameName(x,n.name)));return [n.name,...(l?[l[0],...l[1]]:[])]};
 const mentions=(t,n)=>{const f=flat(String(t));return callsOf(n).some(x=>f.includes(flat(x)))};
-function starSaw(n){return S.chat.filter(m=>{if(m.who==='cut'||m.who==='mean'||(m.who!=='you'&&salad(text(m))))return false;const q=turnOf(m);return (m.parts||[]).some(p=>p.w===n.name)||(q?(q.room||'').split(',').some(x=>x.trim()&&sameName(x,n.name))||(q.to&&q.to.split(' and ').some(x=>sameName(x,n.name))):mentions(text(m),n))}).slice(-24).map(m=>{
+function starSaw(n){return S.chat.filter(m=>{if(m.call||m.who==='cut'||m.who==='mean'||(m.who!=='you'&&salad(text(m))))return false;const q=turnOf(m);return (m.parts||[]).some(p=>p.w===n.name)||(q?(q.room||'').split(',').some(x=>x.trim()&&sameName(x,n.name))||(q.to&&q.to.split(' and ').some(x=>sameName(x,n.name))):mentions(text(m),n))}).slice(-36).map(m=>{
   const t=m.who==='nar'?(m.parts||[{w:'',t:m.text}]).map(p=>p.w===n.name?'ME: '+p.t:publicText(p.t)).join('\n'):publicText(text(m));return t?`${{you:her(),him:shortName(),nar:'What happened'}[m.who]}:\n${t}`:''}).filter(Boolean).join('\n\n')}
 const starPrompt=n=>names(`You are ${n.name}, a character in an ongoing story. ${him()} is the lead and ${her()} is played by a real person. You are not the lead, and you do not act like one: you have your own life and your own problem running alongside theirs. You know only what is on this page and what you saw yourself. If you do not know something, you do not hint at it.
 ${pron()}
@@ -721,7 +747,7 @@ ${LIMITS}
 
 Reply with one JSON object and nothing else: {"text":""}`);
 async function starWrites(n,o){
-  const msgs=[{role:'system',content:starPrompt(n)},{role:'user',content:`WHAT I HAVE SEEN, OLDEST FIRST\n${starSaw(n)||'(nothing yet)'}\n\nNOW\n${o.where}\n${o.pub?`${her()}: ${o.pub}\n`:''}${o.said?`Then:\n${o.said}\n`:''}${o.notes?`\nDIRECTOR'S NOTE. Carry out the part that is about me, and never show that there was a note.\n${o.notes}\n`:''}${o.cue?`\nWHAT I DO NOW: ${o.cue}\n`:''}${o.to?`\n${o.to}\n`:''}${fbFor('nar').length?'\n'+fbText('nar')+'\n':''}${o.tried?.length?`\nThis was already tried. Say and do clearly different things. Do not reuse: ${o.tried.map(x=>'"'+x.replace(/\s+/g,' ').slice(0,300)+'"').join(' ; ')}\n`:''}\n${wornOut()?wornOut()+'\n\n':''}Write me. Return the JSON.`}];
+  const msgs=[{role:'system',content:starPrompt(n)},{role:'user',content:`WHAT I HAVE SEEN, OLDEST FIRST\n${starSaw(n)||'(nothing yet)'}\n\nNOW\n${o.where}\n${o.pub?`${her()}: ${o.pub}\n`:''}${o.said?`Then:\n${o.said}\n`:''}${o.notes?`\nDIRECTOR'S NOTE. Carry out the part that is about me, and never show that there was a note.\n${o.notes}\n`:''}${o.cue?`\nWHAT I DO NOW: ${o.cue}\n`:''}${o.to?`\n${o.to}\n`:''}${o.fb?'\n'+o.fb+'\n':''}${o.tried?.length?`\nThis was already tried. Say and do clearly different things. Do not reuse: ${o.tried.map(x=>'"'+x.replace(/\s+/g,' ').slice(0,300)+'"').join(' ; ')}\n`:''}\n${wornOut()?wornOut()+'\n\n':''}Write me. Return the JSON.`}];
   for(let k=0;k<2;k++){let t='';try{t=s_(readJSON(await call(S.smodel||S.cmodel||S.model,msgs,{json:true,temp:k?.7:S.temp,max:1400}),true).text)}catch(e){if(!(e instanceof SyntaxError)&&e!==0)throw e;continue}
     t=noTic(quotes(brk(t))).trim();if(!t||salad(t))continue;if(k===0&&(spokeForHim(t)||spokeForHer(t))){msgs[1].content+=`\n\nLast time you wrote dialogue for ${him()} or ${her()}. Write only me.`;continue}
     return {w:n.name,t}}
@@ -738,7 +764,7 @@ async function starSide(n,q,id){const u=pushSide({text:q.what,sc:'star',side:id,
   const where=`Place: ${q.where||'somewhere quiet'}. ${q.who?`With me: ${q.who}.`:'I am alone.'} Neither ${him()} nor ${her()} is here.`,parts=[],a=await starWrites(n,{where,cue:q.what});if(!a)throw 0;parts.push(a);
   if(q.who){starOn=true;const c=await castWrites(u,true,where,'',false,'',q.who,true,`WHAT YOU WRITE NOW. A scene without either lead: only ${n.name} and ${q.who}. ${n.name} just did this:\n${publicText(a.t)}\n\nWrite only ${q.who}, answering ${n.name}. If it is a call or a message, write what comes through.`).finally(()=>{starOn=false});
     const cp=(c?.parts||[]).filter(x=>x.w!==n.name);if(cp.length){parts.push(...cp);people(c);const z=await starWrites(n,{where,said:publicText(a.t)+'\n'+cp.map(x=>publicText(x.t)).join('\n'),to:'Answer, and let the scene come to a rest. Do not repeat what I already did.'});if(z)parts.push(z)}}
-  S.chat.push({id:uid(),who:'nar',text:parts.map(x=>x.t).join('\n\n'),parts,heSaw:false,sc:'star',by:n.name});save();draw()}
+  S.chat.push({id:uid(),who:'nar',text:parts.map(x=>x.t).join('\n\n'),parts,heSaw:false,sc:'star',by:n.name});splitChat();save();draw()}
 /* somebody has a scene of his own. If anything goes wrong it is taken back, and her story is as it was */
 async function sideScene(kind){const n=starNpc(),room=S.scene.room,at=S.chat.length,sn=snap(),id=uid();if(kind==='star'&&!n)return;
   try{$('busy').textContent='Meanwhile…';const q=await quest(kind==='star'?n:null);if(!q.what)return;S.sideAt=S.clock;
@@ -749,7 +775,7 @@ async function sideScene(kind){const n=starNpc(),room=S.scene.room,at=S.chat.len
   finally{S.scene.room=room;S.scene.present=false;S.tab='hers';save();draw()}}
 async function castWrites(u,his,sc,stage,noted,pub,to,must,after){
   const i=after?S.chat.length:S.chat.indexOf(u),b=curBeat();
-  const log=S.chat.slice(0,i).filter(m=>m.who!=='cut'&&!(m.who!=='you'&&salad(text(m)))).slice(-30).map(m=>{const t=publicText(text(m));const q=isTurn(m)?m:[...S.chat.slice(0,S.chat.indexOf(m))].reverse().find(isTurn);return t?`[${place[m.sc]||'TOGETHER'}${q?.room?'; in the room: '+q.room:''}] ${{you:her(),him:him(),nar:'Everyone else',mean:'Meanwhile, '+him()}[m.who]}:\n${t}`:''}).filter(Boolean).join('\n\n');
+  const log=S.chat.slice(0,i).filter(m=>m.who!=='cut'&&!(m.who!=='you'&&salad(text(m)))).slice(-45).map(m=>{const t=m.call?`(over ${her()}'s ${m.call.toLowerCase()}, and only ${her()} can hear it) ${text(m)}`:publicText(text(m));const q=isTurn(m)?m:[...S.chat.slice(0,S.chat.indexOf(m))].reverse().find(isTurn);return t?`[${place[m.sc]||'TOGETHER'}${q?.room?'; in the room: '+q.room:''}] ${{you:her(),him:him(),nar:'Everyone else',mean:'Meanwhile, '+him()}[m.who]}:\n${t}`:''}).filter(Boolean).join('\n\n');
   const extra=(stage?`\nSTAGE DIRECTION: ${stage}\n`:'')+(b&&b.status==='open'&&u.beatNow?beatText(b):'');
   const notes=after?'':his?(u.text?'(('+u.text+'))':''):(u.text.match(/\(\([\s\S]*?\)\)/g)||[]).join('\n');
   const msgs=[{role:'system',content:castPrompt(his,sc,extra)},{role:'user',content:`STORY SO FAR\n${log||'(just starting)'}\n\n${after?after+'\n\n':his?'':`${her()}'s NEW MESSAGE\n${pub||'(nothing)'}\n\n`}${notes?`DIRECTOR'S NOTE\n${notes}\n\n`:''}${to&&!after?`She is talking to ${to}. ${to.split(' and ').length>S.talk?`One or two of them answer for the group, out loud.`:'They answer her now, out loud.'}\n\n`:''}${fbFor('nar').length?fbText('nar')+'\n\n':''}${(after?u.afterTried||u.tried:u.tried)?.length?`THIS TURN WAS ALREADY TRIED. Keep the facts and any note, but have people say and do clearly different things. Do not reuse: ${(after?u.afterTried||u.tried:u.tried).map(x=>'"'+x.replace(/\s+/g,' ').slice(0,300)+'"').join(' ; ')}\n\n`:''}${wornOut()?wornOut()+'\n\n':''}Return the JSON.`}];
@@ -762,7 +788,7 @@ async function castWrites(u,his,sc,stage,noted,pub,to,must,after){
     if(k<2&&!noted&&(spokeForHim(n)||spokeForHer(n))){spare=j;fix(`Last time you wrote dialogue for ${him()} or ${her()}. You may not. Write only the other people, and stop where the leads would answer.`);continue}
     const cap=after?Math.max(1,to?to.split(' and ').length:1):limit();
     if(!noted){const p=j.parts||guess(tidy(n)),count=new Set(p.filter(x=>x.w&&talks(x)).map(x=>x.w)).size;
-      if(count>cap&&k===0&&!after){spare=j;fix(`Too many people talked last time. At most ${cap} speak out loud. The rest are one short line of description.`);continue}
+      if(count>cap&&k===0&&!after){spare=j;fix(`Too many people talked last time. At most ${cap} speak out loud. Leave the rest out.`);continue}
       return once(crowd(j,to,cap))}
     /* the limit always holds; people the note names go first */
     const nf=flat(notes),named=[...new Set((j.parts||guess(tidy(n))).filter(x=>x.w&&talks(x)).map(x=>x.w))].filter(w=>{const l=akas().find(([m,a])=>[m,...a].some(x=>sameName(x,w)));return to.split(' and ').some(t=>t&&sameName(t,w))||[w,...w.split(/\s+/).filter(x=>x.length>2),...(l?[l[0],...l[1]]:[])].some(x=>nf.includes(flat(x)))});
@@ -771,7 +797,7 @@ async function castWrites(u,his,sc,stage,noted,pub,to,must,after){
 async function askStage(u){
   const his=u.who==='cut';$('busy').textContent=his?'Setting up his scene…':'The narrator is reading…';
   const i=S.chat.indexOf(u);
-  const log=S.chat.slice(0,i).filter(m=>m.who!=='cut'&&!(m.who!=='you'&&salad(text(m)))).slice(-24).map(m=>`[${place[m.sc]||'TOGETHER'}] `+({you:her()+' (full text, private)',him:him(),nar:'Narrator',mean:'Meanwhile, '+him()}[m.who])+':\n'+text(m)).join('\n\n');
+  const log=S.chat.slice(0,i).filter(m=>m.who!=='cut'&&!(m.who!=='you'&&salad(text(m)))).slice(-36).map(m=>`[${place[m.sc]||'TOGETHER'}] `+({you:her()+' (full text, private)',him:him(),nar:'Narrator',mean:'Meanwhile, '+him()}[m.who])+':\n'+text(m)).join('\n\n');
   const pub=his?'':publicText(u.text),noted=his?!!u.text:!!u.join||(!u.auto&&/\(\(/.test(u.text));
   const ask=his?`DIRECTOR'S NOTE\n${u.text?'(('+u.text+'))':'(none, just keep his scene going)'}`:`HER NEW MESSAGE\n${u.text}\n\nPUBLIC PART OF HER MESSAGE\n${pub||'(nothing visible)'}`;
   const msgs=[{role:'system',content:his?hisStagePrompt():narPrompt()},{role:'user',content:`STORY SO FAR\n${log||'(just starting)'}\n\n${ask}\n\nReturn the JSON.`}];
@@ -798,7 +824,8 @@ async function narrate(u){
   const {j,bad,log,pub,noted}=await askStage(u),wv=await weaving;for(const k of ['nudge','stage','beat_ready','beat_now','beat_done','finished_plans'])j[k]=wv[k];
   if(bad&&(noted||his||u.join||!S.scene.present))throw Error('The narrator garbled that. Hit Try again, or pick another narrator model.');
   const p=his?false:u.join?true:typeof j.he_is_present==='boolean'?j.he_is_present:S.scene.present;
-  const apart=!S.scene.present;u.enters=!!p&&j.he_arrives===true;u.talk=p&&!his&&/^(him|private|group)$/.test(s_(j.talk))?s_(j.talk):'';u.heavy=p&&j.heavy===true;u.worn=(Array.isArray(j.worn)?j.worn:[]).map(s_).filter(x=>x&&x.length<80&&words(x).some(w=>w.length>3&&flat(recent(8)).includes(' '+w))).slice(0,5);delete u.edited;
+  const apart=!S.scene.present;u.enters=!!p&&j.he_arrives===true;u.talk=p&&!his&&/^(him|private|group)$/.test(s_(j.talk))?s_(j.talk):'';u.heavy=p&&j.heavy===true;{const raw=s_(j.hint).slice(0,240);u.hint=p&&!his&&raw&&!leaks(raw,u.text)?safeNudge(raw,u.text):'';const f=s_(j.note_for_him).slice(0,700),direct=(u.text.match(/\(\([\s\S]*?\)\)/g)||[]).join(' ');u.forHim=p&&!his&&f&&!leaks(f,u.text)?safeNudge(f,u.text+' '+(direct.match(/[\p{L}\p{N}'-]+/gu)||[]).filter(w=>/^\p{Ll}/u.test(w)||/\d/.test(w)).join(' ')):'';u.forHimCut=!!f&&!u.forHim}
+  const duet=p&&!his&&!u.join&&(u.talk==='him'||(noted&&!!u.forHim&&j.note_for_others!==true)),noteOut=noted&&(his||!!u.join||j.note_for_others===true||(!u.forHim&&!u.forHimCut));u.worn=(Array.isArray(j.worn)?j.worn:[]).map(s_).filter(x=>x&&x.length<80&&words(x).some(w=>w.length>3&&flat(recent(8)).includes(' '+w))).slice(0,5);delete u.edited;
   const next=his?{...S.scene,him:s_(j.his_location)||S.scene.him,himTime:s_(j.time)||S.scene.himTime}
     :{...S.scene,present:p,him:s_(j.his_location)||S.scene.him,her:s_(j.her_location)||S.scene.her,herTime:s_(j.time)||S.scene.herTime,himTime:p?(s_(j.time)||S.scene.himTime):S.scene.himTime};
   if(p){const w=s_(j.her_location)||s_(j.his_location);if(w)next.him=next.her=w}
@@ -806,32 +833,36 @@ async function narrate(u){
   if(Array.isArray(j.in_room))next.room=[...new Set(list(j.in_room).map(real))].join(', ');
   const to=his?'':[].concat(j.talking_to||[]).flatMap(x=>s_(x).split(/\s*(?:,|&|\band\b)\s*/)).filter(x=>x&&!/^(none|nobody|no one|n\/a|empty)\.?$/i.test(x)&&!isHim(x)&&!sameName(x,her())).map(real).join(' and ');
   const st=starNpc(),ntext=noted?(his?u.text:(u.text.match(/\(\([\s\S]*?\)\)/g)||[]).join('\n')):'',cue=!his&&st?S.cue:'';
-  const toStar=!!st&&to.split(' and ').some(x=>x&&sameName(x,st.name)),noteStar=!!st&&mentions(ntext,st),starIn=!!st&&next.room.split(',').some(x=>x.trim()&&sameName(x,st.name)),starUp=!!st&&(toStar||noteStar||!!cue||(starIn&&j.star_acts===true));
+  const toStar=!!st&&to.split(' and ').some(x=>x&&sameName(x,st.name)),noteStar=!!st&&mentions(ntext,st),starIn=!!st&&next.room.split(',').some(x=>x.trim()&&sameName(x,st.name)),starUp=!!st&&(toStar||(noteStar&&noteOut)||!!cue||(!duet&&starIn&&j.star_acts===true));
   if(starUp&&!starIn)next.room=[next.room,st.name].filter(Boolean).join(', ');if(cue)S.cue='';const toCast=to.split(' and ').filter(x=>x&&!(st&&sameName(x,st.name))).join(' and ');u.starUp=starUp;
   const b=curBeat();u.beatNow=!!(b&&b.status==='open'&&(b.go||j.beat_now===true));if(u.beatNow)b.begun=true;
-  const stage=safeStage(s_(j.stage),log),alone=!his&&!p,must=(noted&&!noteStar)||!!toCast||(!starUp&&(alone||!!u.auto||!!u.tried))||u.beatNow||!!stage;
+  const alone=!his&&!p,stage=duet&&!toCast&&!u.beatNow?'':safeStage(s_(j.stage),log),must=(noteOut&&!noteStar&&!u.auto)||!!toCast||(!starUp&&(alone||!!u.tried))||u.beatNow||!!stage;
   u.room=next.room||'';
   const where=(next.room?`Also here, and hearing everything: ${next.room}. `:'')+(his?`${him()} is at: ${next.him||'place not set'}. Time: ${next.himTime||'not set'}.`:p?`${him()} and ${her()} are together at: ${next.her||'place not set'}. Time: ${next.herTime||'not set'}.${u.enters?` ${him()} is only just arriving. He tells his arrival himself, right after you, so mention it in a few words at most.`:''}`:`${her()} is at: ${next.her||'place not set'}. Time: ${next.herTime||'not set'}. ${him()} is NOT here and hears none of this. Do not mention what he is doing.`);
   /* she is talking to him: he answers first, and the others react to him */
-  const first=p&&!his&&!noted&&!u.join&&!u.auto&&!u.enters&&!apart&&!u.beatNow&&(!to||j.he_goes_first===true||u.talk==='him');u.later=first&&(must||j.others_act===true)?(stage||true):false;
+  const first=p&&!his&&!noteOut&&!u.join&&!u.auto&&!u.enters&&!apart&&!u.beatNow&&(!to||j.he_goes_first===true||u.talk==='him');u.later=first&&(must||(!duet&&j.others_act===true))?(stage||true):false;const extras=!duet&&j.others_act===true;
   let c=null,star=null;starOn=starUp;
-  try{if(!first&&((his&&!starUp)||must||noted||j.others_act===true)){$('busy').textContent='Everyone else is answering…';c=await castWrites(u,his,where,stage,noted,pub,toCast,must)}
+  try{if(!first&&((his&&!starUp)||must||(noteOut&&!u.auto)||extras)){$('busy').textContent='Everyone else is answering…';c=quietCast(await castWrites(u,his,where,stage,noteOut,pub,toCast,must),{to:toCast,noted:noteOut&&!u.auto,plain:(noteOut&&!u.auto)||u.beatNow||(alone&&!toCast)})}
     if((p||his)&&(u.enters||apart||!noted))notHis(c);
     if(starUp&&!first){$('busy').textContent=st.name+' is answering…';star=await starWrites(st,{where,pub,notes:ntext,cue,said:c?.parts?.length?c.parts.map(x=>publicText(x.t)).join('\n'):'',to:toStar?`${her()} is talking to me. I answer, out loud.`:'',tried:u.tried})}}finally{starOn=false}
   if(toStar&&!first&&!star)throw Error(st.name+' came back blank. Hit Try again, or pick another model for him in Settings.');
   const wrote=!!s_(c?.narration)||!!star;
-  if(noted&&!wrote&&!u.enters)throw Error('The narrator skipped your note. Hit Try again, or pick another model for everyone else.');
+  if(noteOut&&!u.auto&&!wrote&&!u.enters&&!s_(j.change))throw Error('The narrator skipped your note. Hit Try again, or pick another model for everyone else.');
   if(star){c=c||{};c.parts=[...(c.parts||(s_(c.narration)?guess(tidy(s_(c.narration))):[])),star];c.narration=c.parts.map(x=>x.t).join('\n\n')}
   c=c||{};const n=c.parts?s_(c.narration):tidy(s_(c.narration)),parts=c.parts;j.beat_done=!!(b&&b.begun)&&(j.beat_done===true||c.beat_done===true);
   const raw_n=s_(j.nudge).slice(0,240);u.nudge=safeNudge(raw_n,his?'':u.text);u.nudgeCut=!!raw_n&&!u.nudge;
   S.scene=next;books(j);keepThreads(wv);u.cutTo=!his&&!p&&canCut()&&words(s_(wv.cutaway_because)).length>3&&/^(lead|star)$/.test(s_(wv.cutaway))?s_(wv.cutaway):'';S.tugs=[...S.tugs,[u.nudge,stage].filter(Boolean).join(' / ')].slice(-5);people(c);S.clock++;
   if(his){after(j,true);Object.assign(u,{done:true,wants:true,seen:'',sc:'his',when:next.himTime});
-    if(n)S.chat.push({id:uid(),who:'nar',text:n,parts,heSaw:true,sc:'his',when:u.when});save();draw();return}
+    if(n)S.chat.push({id:uid(),who:'nar',text:n,parts,heSaw:true,sc:'his',when:u.when});splitChat();save();draw();return}
   if(!p)S.tab='hers';
   setSeen(u,j,bad,p,pub,noted);
+  const line=s_(j.change).slice(0,260);if(line&&!n&&!leaks(line,u.text)&&!spokeForHer(line)&&!told(line)&&safeNudge(line,u.text)&&notHis({parts:[{w:'',t:line}]}).parts.length)S.chat.push({id:uid(),who:'nar',text:line,parts:[{w:'',t:line}],heSaw:p,sc:p?'both':'hers',when:next.herTime});
+  const say=quotes(s_(j.call?.text)).replace(/^["\u201c]|["\u201d]$/g,'').slice(0,240),via=s_(j.call?.via).slice(0,24)||'Call',ring=!!say&&mayCall()&&!leaks(say,u.text)&&!!safeNudge(say,u.text);
+  if(ring){S.callAt=S.clock;if(p)u.seen+=(u.seen?'\n':'')+`[Something comes through for ${her()} (${via.toLowerCase()}). I can tell ${her()} is getting a message, and I cannot make out what it says.]`}
   after(j,false,p||!!u.seen);Object.assign(u,{done:true,to:p?to:'',wants:p||!!u.seen,sc:p?'both':'hers',when:next.herTime});
   if(n)S.chat.push({id:uid(),who:'nar',text:n,parts,heSaw:p&&!leaks(n,u.text),sc:u.sc,when:u.when});
-  save();draw();
+  if(ring)S.chat.push({id:uid(),who:'nar',call:via,text:say,parts:[{w:'',t:say}],heSaw:false,sc:u.sc,when:u.when});
+  splitChat();save();draw();
 }
 function split(t){const m=t.match(/^\s*\**\s*STANCE:?\**:?\s*([^\n]*)\n+/i);if(m)return{stance:m[1].replace(/\*+$/,'').trim(),text:t.slice(m[0].length).trim()};
   return /^\s*\**\s*S?T?A?N?C?E?/i.test(t)&&/^\s*\**\s*(S|ST|STA|STAN|STANC|STANCE.*)$/i.test(t)?{stance:'',text:''}:{stance:'',text:t.trim()}}
@@ -848,7 +879,7 @@ async function speak(old,model=S.model){
   const sc=old?old.sc:(lastTurn()?.sc||'both');$('busy').textContent=him()+' is typing…';
   const upto=old?S.chat.slice(0,S.chat.indexOf(old)):S.chat.slice();
   const room=pace(upto,sc),msgs=[{role:'system',content:himPrompt(room==='quick')},...hisView(upto)];
-  let extra=anchor(sc,upto.filter(isTurn).pop()?.to,upto.slice((lastChap(upto)?.i??-1)+1).filter(m=>m.who==='him').slice(-3).map(m=>m.vars[m.vi].stance||'').filter(Boolean),upto.filter(isTurn).pop()?.nudge,!!upto.filter(isTurn).pop()?.enters,upto.filter(isTurn).pop()?.talk,room);
+  let extra=anchor(sc,upto.filter(isTurn).pop()?.to,upto.slice((lastChap(upto)?.i??-1)+1).filter(m=>m.who==='him').slice(-3).map(m=>m.vars[m.vi].stance||'').filter(Boolean),upto.filter(isTurn).pop()?.nudge,!!upto.filter(isTurn).pop()?.enters,upto.filter(isTurn).pop()?.talk,room,upto.filter(isTurn).pop());
   if(old)extra+=`\n[This moment was already tried. Go somewhere clearly different: different stance, different opening, different choice. Already used: ${old.vars.map(v=>'"'+v.text.replace(/\s+/g,' ').slice(0,140)+'"').join(' ; ')}]`;
   if(fbFor('him').length)extra+='\n\n'+fbText('him');
   const l=msgs[msgs.length-1];if(l.role==='user')l.content+='\n\n'+extra;else msgs.push({role:'user',content:'[Scene] The moment continues.\n\n'+extra});
@@ -859,7 +890,7 @@ async function speak(old,model=S.model){
     catch(e){if(e.message!=='SALAD')throw e;$('busy').textContent='That one turned to nonsense, trying again…';v.text='';v.stance='';t=await call(model,msgs,{temp:.6,max:1600});
       if(salad(t))throw Error('The model wrote nonsense twice in a row, so I threw it out. Hit Try again. If it keeps happening, switch his model in Settings.')}
     Object.assign(v,split(t));v.text=clean(v.text);
-    const played=t=>sc!=='his'&&spokeForHer(t),bare=t=>room!=='quick'&&!/\*[^*\n]{6,}\*/.test(t);
+    const played=t=>sc!=='his'&&spokeForHer(t),bare=t=>!/\*[^*\n]{6,}\*/.test(t);
     if(v.text&&(played(v.text)||bare(v.text))){const first={...v},p1=played(v.text);$('busy').textContent=him()+' is thinking it over…';
       msgs[msgs.length-1].content+=(p1?`\n\n[My last try put words in ${her()}'s mouth. I may not. I write only my side and stop where ${her()} would speak.]`:'')+(bare(v.text)?`\n\n[My last try had no private thoughts in it. This one has at least one, in *asterisks*, inside the reply.]`:'');
       try{Object.assign(v,split(await call(model,msgs,{temp:S.temp,max:2400})));v.text=clean(v.text);
@@ -872,7 +903,7 @@ async function guard(fn){
   working=true;ctl=new AbortController();fail('');ui();
   try{await fn()}catch(e){if(e.name!=='AbortError')fail((e instanceof TypeError?'Could not reach OpenRouter. Check your internet.':e.message)+' Nothing you wrote was lost.')}
   working=false;takeOutside(true);save();draw();cloudSoon()}
-const MEMKEEP=6,MEMEVERY=22;
+const MEMKEEP=8,MEMEVERY=28;
 const parseList=t=>{const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));if(!Array.isArray(j.memories))throw 0;return j.memories.map(s_).filter(Boolean)};
 /* a chapter break: everything so far is filed as memory, and he writes down where he stands now */
 async function newChapter(note){const last=S.chat[S.chat.length-1];if(!last)return;await remember(true).catch(e=>{if(e.name==='AbortError')throw e});$('busy').textContent='Closing the chapter…';
@@ -917,7 +948,7 @@ async function finish(){const u=lastTurn();if(!u)return;if(S.feel.attraction===n
   try{await remember()}catch(e){} /* never lose a turn over this; it tries again next time */}
 function unfinished(){const u=lastTurn();return u&&(!u.done||(u.wants&&!answered(u)))}
 let direct=false;
-const snap=()=>clone({sideAt:S.sideAt,cue:S.cue,wnotes:S.wnotes,tugs:S.tugs,notes:S.notes,npcs:S.npcs,scene:S.scene,tab:S.tab,feel:S.feel,looks:S.looks,clock:S.clock,mem:S.mem,saga:S.saga,memAt:S.memAt,clues:S.clues,theory:S.theory,clueAt:S.clueAt,plansOver:S.plans.filter(p=>p.done).map(p=>p.id),beatWas:S.beats.map(b=>[b.id,b.status,!!b.go])});
+const snap=()=>clone({callAt:S.callAt,sideAt:S.sideAt,cue:S.cue,wnotes:S.wnotes,tugs:S.tugs,notes:S.notes,npcs:S.npcs,scene:S.scene,tab:S.tab,feel:S.feel,looks:S.looks,clock:S.clock,mem:S.mem,saga:S.saga,memAt:S.memAt,clues:S.clues,theory:S.theory,clueAt:S.clueAt,plansOver:S.plans.filter(p=>p.done).map(p=>p.id),beatWas:S.beats.map(b=>[b.id,b.status,!!b.go])});
 function turn(t,before){t.text=brk(t.text);const m={id:uid(),done:false,snap:before||snap(),...t};S.chat.push(m);
   S.chat.filter(m=>m.snap).slice(0,-40).forEach(m=>delete m.snap);undoCut=null;$('box').value='';direct=false;grow();save();draw(true);guard(finish)}
 const ready=()=>{if(working)return false;if(!S.key||!S.model){openPanel('set');return false}if(S.skip){fail('Finish the time skip first, or hit Stop here.');$('chat').scrollTop=1e9;return false}if(unfinished()){fail('Finish this turn first: hit Try again, or Undo it.');return false}return true};
@@ -941,7 +972,7 @@ function restore(snap){if(!snap)return;const mine=S.npcs.filter(n=>n.base!==unde
   const was=clone(snap).npcs;S.npcs=[...mine.map(m=>{const w=was.find(x=>x.name.toLowerCase()===m.name.toLowerCase());return {...m,sheet:m.base,log:w&&w.log?w.log:[]}}),...S.npcs]}
 
 let undoCut=null;
-const keepAll=()=>clone({chaps:S.chaps,sideAt:S.sideAt,cue:S.cue,chat:S.chat,wnotes:S.wnotes,tugs:S.tugs,notes:S.notes,npcs:S.npcs,scene:S.scene,feel:S.feel,looks:S.looks,clock:S.clock,mem:S.mem,saga:S.saga,memAt:S.memAt,clues:S.clues,theory:S.theory,clueAt:S.clueAt,beats:S.beats,tab:S.tab});
+const keepAll=()=>clone({callAt:S.callAt,chaps:S.chaps,sideAt:S.sideAt,cue:S.cue,chat:S.chat,wnotes:S.wnotes,tugs:S.tugs,notes:S.notes,npcs:S.npcs,scene:S.scene,feel:S.feel,looks:S.looks,clock:S.clock,mem:S.mem,saga:S.saga,memAt:S.memAt,clues:S.clues,theory:S.theory,clueAt:S.clueAt,beats:S.beats,tab:S.tab});
 /* a new narrator take means his answer to it has to go too; the old take can be put back */
 function redoNar(){const u=lastTurn();if(!u||!u.done)return;const keep=keepAll(),was=S.chat.slice(S.chat.indexOf(u)+1).filter(m=>m.who==='nar').map(text);
   const {seen,wants,note,when,peek,to,nudge,nudgeCut,room,enters,edited,talk,cutTo,starUp,later,afterTried,...k}=u;rewind(u);if(u.who==='cut'){S.scene.present=false;S.tab=u.side?'hers':'his'}
@@ -1105,6 +1136,13 @@ const blank=t=>{const d=JSON.parse(t);return !(d.chat||[]).length&&!s_(d.char?.c
 const b64=t=>{const u=new TextEncoder().encode(t);let o='';for(let i=0;i<u.length;i+=32768)o+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(o)};
 async function gh(path,o={}){const c=cloudGet();const r=await fetch(`https://api.github.com/repos/${c.repo}${path}`,{cache:'no-store',...o,headers:{Authorization:'Bearer '+c.token,Accept:o.raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}});return r}
 const ghWhy=r=>Error(r.status===401?'GitHub did not accept the access key. It may have expired.':r.status===403?'GitHub said no. The access key needs permission to read and write Contents.':r.status===404?'GitHub could not find that project, or the key is not allowed into it.':'GitHub answered with error '+r.status+'.');
+/* model choices and the like go along too, never a key */
+const TRAVEL=['model','nmodel','cmodel','bmodel','wmodel','smodel','sides','talk','temp','ctx'],setNow=()=>JSON.stringify(TRAVEL.map(k=>S[k]??''));
+async function syncSet(files){const f=files.find(x=>x.name==='settings.json'),rest=files.filter(x=>x!==f),c=cloudGet();try{
+    const changed=c.setSig!==undefined&&c.setSig!==setNow();
+    if(f&&f.sha!==c.setSha&&!(c.setOld||[]).includes(f.sha)&&!changed){const r=await gh('/git/blobs/'+f.sha,{raw:true});if(!r.ok)return rest;const d=JSON.parse(await r.text());if(working||$('panel').classList.contains('open'))return rest;TRAVEL.forEach(k=>{if(d.settings&&d.settings[k]!==undefined&&d.settings[k]!=='')S[k]=d.settings[k]});save();cloudPut({...cloudGet(),setSha:f.sha,setSig:setNow()});return rest}
+    if((changed||!f)&&S.model){const o={};TRAVEL.forEach(k=>o[k]=S[k]);const w=await gh('/contents/stories/settings.json',{method:'PUT',body:JSON.stringify({message:'Save settings',content:b64(JSON.stringify({settings:o})),...(f?{sha:f.sha}:{})})});if(w.ok){const j=await w.json();cloudPut({...cloudGet(),setSha:j.content.sha,setOld:[...(c.setOld||[]),...(f?[f.sha]:[])].slice(-6),setSig:setNow()})}}
+  }catch(e){}return rest}
 async function cloudSync(){if(!navigator.locks)return cloudRun();return navigator.locks.request('backstage-sync',{ifAvailable:true},l=>{if(l){shareList();return cloudRun()}cloudSoon(4000)})}
 async function cloudRun(){const c=cloudGet();if(!c.token||!c.repo||loadFailed)return;if(cloudBusy){cloudAgain=true;return}cloudBusy=true;cloudSay('Checking…');
   try{
@@ -1112,6 +1150,7 @@ async function cloudRun(){const c=cloudGet();if(!c.token||!c.repo||loadFailed)re
     if(r.status===404){const q=await gh('');if(!q.ok)throw ghWhy(q);if((await q.json()).private!==true)throw Error('That project is public, so I will not put your stories in it. Make it private first.')}
     else{if(!r.ok)throw ghWhy(r);files=(await r.json()).filter(f=>f.name.endsWith('.json'));if(!c.checked){const q=await gh('');if(!q.ok)throw ghWhy(q);if((await q.json()).private!==true)throw Error('That project is public, so I will not put your stories in it. Make it private first.')}}
     cloudPut({...c,checked:true});let waiting=false;
+    files=await syncSet(files);
     for(const f of files){const id=f.name.slice(0,-5),e=lib.list.find(x=>x.id===id);
       if((c.gone||[]).includes(id)){const d=await gh('/contents/stories/'+f.name,{method:'DELETE',body:JSON.stringify({message:'Remove a story',sha:f.sha})});if(!d.ok&&d.status!==404&&d.status!==409)throw ghWhy(d);continue}
       if(e&&(e.sha===f.sha||(e.old||[]).includes(f.sha)))continue; /* the same, or a list GitHub has not refreshed yet */
@@ -1171,9 +1210,9 @@ const HUES=[340,285,255,210,320,190,20,160];
 const picFor=w=>{if(S.pics[w])return S.pics[w];if(w[0]==='@')return '';const k=Object.keys(S.pics).find(k=>k[0]!=='@'&&sameName(k,w));return k?S.pics[k]:''};
 function face(w,name){const p=picFor(w);if(p)return `<img class="av" src="${esc(p)}" alt="">`;let h=0;for(const c of name)h=(h*31+c.codePointAt(0))>>>0;
   return `<span class="av" aria-hidden="true" style="background:hsl(${HUES[h%HUES.length]} 28% 42%)">${esc([...(name.match(/[\p{L}\p{N}]/u)||['?'])][0].toUpperCase())}</span>`}
-const head=(w,name,x='')=>`<div class="hd">${face(w,name)}<span>${esc(name)}</span>${x}</div>`;
+const head=(w,name,x='')=>`<div class="hd" data-who="${esc(w)}" role="button" tabindex="0" title="Open their card">${face(w,name)}<span>${esc(name)}</span>${x}</div>`;
 const shortName=()=>S.char.nick.trim()||[...him().matchAll(/["\u201c]([^"\u201c\u201d]+)["\u201d]/g)].map(m=>m[1])[0]||him();
-function bubbles(m){return ((all)=>all.map((p,k)=>{const x=all.length>1&&!working?`<button class="x" data-a="delg" data-g="${k}">Delete</button>`:'',full=p.w&&real(p.w);return `<div class="bub ${p.w?'npc':'plain'}">${p.w?head(full,full,x):head('@nar','Narrator',x)}${fmt(p.t)}</div>`}).join(''))(groups(m))}
+function bubbles(m){return ((all)=>all.map((p,k)=>{const x=all.length>1&&!working?`<button class="x" data-a="delg" data-g="${k}">Delete</button>`:'',full=p.w&&real(p.w);return p.w?`<div class="bub npc">${head(full,full,x)}${fmt(p.t)}</div>`:m.call?`<div class="call"><b>${esc(m.call)}</b>${fmt(p.t)}</div>`:`<div class="aside">${fmt(p.t)}</div>`}).join(''))(groups(m))}
 const NOTEX=/\(\(([\s\S]*?)(?:\)\)|$)/g;
 const under=(m,alone)=>{const n=m.who==='cut'?[m.text]:[...m.text.matchAll(NOTEX)].map(x=>x[1].trim());return n.filter(Boolean).length?`<div class="undernote${alone?' alone':''}"><b>Note to narrator</b>${esc(n.filter(Boolean).join('\n'))}</div>`:''};
 const herBody=m=>m.old?fmt(m.text,true):fmt(m.text.replace(NOTEX,'').replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim())+under(m);
@@ -1183,9 +1222,9 @@ const groups=m=>{const g=[];for(const p of m.parts||guess(text(m))){const l=g[g.
 function startEdit(m,g){const art=$('list').querySelector(`[data-id="${m.id}"]`);if(!art||working||(m.auto&&isNote(m)))return;const el=g===undefined?art.querySelector('.body'):art.querySelectorAll('.bub')[g];if(!el||el.querySelector('textarea'))return;
   const all=g===undefined?null:groups(m),was=all?all[g].t:text(m),ta=document.createElement('textarea');ta.value=was;ta.rows=Math.min(18,Math.ceil(was.length/50)+3);
   const ok=document.createElement('button');ok.className='main';ok.textContent='Save edit';ok.onclick=()=>{const v=ta.value.trim();if(!v){remove(m,g);return}
-    if(all){all[g].t=v;m.parts=all;m.text=all.map(p=>p.t).join('\n\n')}
+    if(m.alts)m.alts[m.ai]=v;if(all){all[g].t=v;m.parts=all;m.text=all.map(p=>p.t).join('\n\n')}
     else if(m.vars)m.vars[m.vi].text=v;
-    else{if(m.who==='you'&&m.done&&publicText(v)!==publicText(m.text))m.edited=true;m.text=isTurn(m)?brk(v):v;delete m.parts}save();draw()};
+    else{if(m.who==='you'&&m.done&&publicText(v)!==publicText(m.text))m.edited=true;m.text=isTurn(m)?brk(v):v;if(m.who==='nar'&&m.parts?.length===1)m.parts=[{w:m.parts[0].w,t:v}];else delete m.parts}save();draw()};
   const no=document.createElement('button');no.textContent='Cancel';no.style.marginLeft='8px';no.onclick=()=>draw();window.getSelection()?.removeAllRanges();el.replaceChildren(ta,ok,no);ta.focus()}
 /* takes out one box, or one person's part of it, and leaves everything around it alone */
 function remove(m,g){if(working)return;const keep=keepAll(),i=S.chat.indexOf(m);if(i<0)return;
@@ -1201,7 +1240,7 @@ function remove(m,g){if(working)return;const keep=keepAll(),i=S.chat.indexOf(m);
   undoCut=keep;fail('');save();draw()}
 function askFeedback(m){const art=$('list').querySelector(`[data-id="${m.id}"]`);if($('fbbox')){$('fbbox').focus();return}const d=document.createElement('div');d.className='fbform';
   d.innerHTML=`<label for="fbbox">What should be different?</label><textarea id="fbbox" rows="3" placeholder="He is too polite. He would tease Han about it."></textarea><div class="row"><button class="main" data-fb="go">Fix it</button><button class="mic" data-mic="fbbox">${$('bar').querySelector('.mic').innerHTML}</button><button data-fb="no">Cancel</button></div>`;
-  d.onclick=e=>{const a=e.target.dataset.fb;if(a==='no'){if(mic)micStop(true);draw()}if(a==='go'){if(mic){micStop();return}const t=$('fbbox').value.trim();if(!t||working)return;const h=fbHome();(h.fb=h.fb||[]).push({id:uid(),who:m.who,text:t,bad:text(m)});save();if(m.who==='nar'){if(m.after)redoAfter(m);else redoNar()}else guard(()=>sayAgain(m))}};
+  d.onclick=e=>{const a=e.target.dataset.fb;if(a==='no'){if(mic)micStop(true);draw()}if(a==='go'){if(mic){micStop();return}const t=$('fbbox').value.trim();if(!t||working)return;const h=fbHome();(h.fb=h.fb||[]).push({id:uid(),who:speaker(m)||'nar',text:t,bad:text(m)});save();if(m.who==='nar')guard(()=>redoOne(m));else guard(()=>sayAgain(m))}};
   art.append(d);micUI();$('fbbox').focus();d.scrollIntoView({block:'nearest'})}
 const TR=new Map();
 async function explain(el){const next=el.nextElementSibling;if(next?.classList.contains('trnote')){next.remove();return}const t=el.textContent.trim(),n=document.createElement('span');n.className='trnote';n.textContent='…';el.after(n);
@@ -1211,6 +1250,11 @@ async function explain(el){const next=el.nextElementSibling;if(next?.classList.c
   catch(e){n.textContent='I could not translate that. Tap it to close, then try again.'}}
 $('list').addEventListener('keydown',e=>{const t=e.target.closest?.('.tr');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();explain(t)}});
 let tapAt=0,tapOn=null;
+let backTo=null;
+function openCard(w){if(working)return;backTo=$('chat').scrollTop;if(w==='@her'){openPanel('you');$('page').scrollTop=0;return}if(w==='@him'){openPanel('him');$('page').scrollTop=0;return}
+  let n=whoIs(w);if(!n){S.npcs.push(n={name:w,sheet:'',log:[]});save()}openPanel('npcs');const i=S.npcs.indexOf(n),el=$('pg').querySelector(`[data-cn="${i}"]`);el?.closest('.item').scrollIntoView({block:'start'})}
+$('list').addEventListener('click',e=>{const h=e.target.closest('.hd[data-who]');if(h&&!e.target.closest('button')){e.stopImmediatePropagation();tapOn=null;openCard(h.dataset.who)}});
+$('list').addEventListener('keydown',e=>{const h=e.target.closest?.('.hd[data-who]');if(h&&e.target===h&&e.key==='Enter'){e.preventDefault();openCard(h.dataset.who)}});
 $('list').addEventListener('click',e=>{const f=e.target.closest('.tr');if(f){tapOn=null;explain(f);return}if(e.target.closest('.skip,.chap,.trnote,button,textarea,input,a,.fbform,.tools')){tapOn=null;return}const art=e.target.closest('.msg'),bub=e.target.closest('.bub'),on=bub||art;if(!on)return;
   if(tapOn===on&&e.timeStamp-tapAt<400){tapOn=null;const m=S.chat.find(x=>x.id===art.dataset.id);if(m)startEdit(m,bub?[...art.querySelectorAll('.bub')].indexOf(bub):undefined)}else{tapOn=on;tapAt=e.timeStamp}});
 const chapBox=m=>S.chaps.filter(c=>c.at===m.id).map(c=>`<div class="chap"><div class="cutline hers">Chapter ${S.chaps.indexOf(c)+2}</div>${c.open?`<label>Where he stands now<small>He starts the chapter from this instead of rereading his old replies. Change anything you like.</small><textarea data-chap="${c.id}" rows="9">${esc(c.text)}</textarea></label><div class="row"><button class="main" data-ca="shut" data-i="${c.id}">Looks right</button><button data-ca="del" data-i="${c.id}">Take the chapter break out</button></div>`:`<div class="tools"><button data-ca="open" data-i="${c.id}">Where he stands</button></div>`}</div>`).join('');
@@ -1226,26 +1270,28 @@ function askChapter(){if($('chapbox')){$('chapbox').focus();return}const d=docum
 $('list').addEventListener('input',e=>{const c=S.chaps.find(c=>c.id===e.target.dataset.chap);if(c){c.text=e.target.value;save()}});
 $('list').addEventListener('click',e=>{const {ca,i}=e.target.dataset,c=ca&&S.chaps.find(c=>c.id===i);if(!c||working)return;if(ca==='shut')c.open=false;if(ca==='open')c.open=true;if(ca==='del')S.chaps=S.chaps.filter(x=>x!==c);save();draw()});
 function draw(force){const pin=force||near();const u=lastTurn(),L=$('list');let prev='both';
-  L.innerHTML=S.chat.map((m,i)=>{const last=i===S.chat.length-1,lastHim=m.who==='him'&&S.chat.slice(i+1).every(x=>x.after),b=(a,t)=>`<button data-a="${a}">${t}</button>`;let t='',x='',line='';
+  L.innerHTML=S.chat.map((m,i)=>{const last=i===S.chat.length-1,lastHim=m.who==='him'&&S.chat.slice(i+1).every(x=>x.after||(x===u&&x.auto&&!x.done)),b=(a,t)=>`<button data-a="${a}">${t}</button>`;let t='',x='',line='';
     const sc=m.sc||'both';if(sc!==prev||m.span){line=`<div class="cutline ${sc}">${esc(m.skip?m.when:(sc==='star'?(m.by||'Someone')+'’s scene':m.side||S.chat[i-1]?.side?'Meanwhile, '+shortName():{both:'Together',his:'His scene',hers:'Your scene'}[sc])+(m.when&&!m.skip?', '+m.when:''))}</div>`;prev=sc}
     const undo=m===u?(u.done&&S.chat.slice(i+1).every(x=>x.who!=='nar')?b('redo','Ask the narrator again'):'')+b('undo','Undo turn'):'';
     if(isTurn(m)&&isNote(m)){const show=!!m.text&&!m.auto;t=(show?b('edit','Edit')+b('del','Delete'):'')+undo;
       return line+(t||show?`<div class="msg note" data-id="${m.id}"><div class="body">${show?under(m,true):''}</div>${working?'':`<div class="tools">${t}</div>`}</div>`:'')}
     if(m.who==='you'){t=b('edit','Edit')+b('peek','What he got')+undo;if(m.peek)x=`<div class="peek">${esc((m.note?m.note+'\n\n':'')+(m.done?(m.seen||'Nothing. He was not there.'):'Not filtered yet.'))}</div>`}
-    if(m.who==='him'){t=(lastHim?b('again','Regenerate')+b('alt','Try my backup model')+b('fb','Feedback'):'')+(m.vars.length>1?b('prev','‹')+`<button disabled>${m.vi+1} of ${m.vars.length}</button>`+b('next','›'):'')+b('edit','Edit')+b('peek','Behind the scenes');if(m.peek){const q=[...S.chat.slice(0,i)].reverse().find(isTurn);x=`<div class="peek">${esc('His mood: '+(m.vars[m.vi].stance||'he did not give one.')+'\n\nThe nudge: '+(q?.nudge||(q?.nudgeCut?'thrown out, because it gave something away.':'none this time.')))}</div>`}}
-    if(m.who==='nar'||m.who==='mean')t=b('edit','Edit')+(m.who==='nar'&&!m.skip&&u&&i>S.chat.indexOf(u)?b('redo','Regenerate')+(u.done?b('fb','Feedback'):''):'');
-    if(lastHim||(m.who==='nar'&&u&&i>S.chat.indexOf(u)&&!S.chat.slice(i+1).some(x=>x.who==='nar')))x+=fbList(m.who);
+    if(m.who==='him'){t=(lastHim?b('again','Regenerate')+b('alt','Try my backup model')+b('fb','Feedback'):'')+(m.vars.length>1?b('prev','‹')+`<button disabled>${m.vi+1} of ${m.vars.length}</button>`+b('next','›'):'')+b('edit','Edit')+b('peek','Behind the scenes');if(m.peek){const q=[...S.chat.slice(0,i)].reverse().find(isTurn);x=`<div class="peek">${esc('His mood: '+(m.vars[m.vi].stance||'he did not give one.')+(q?.hint?'\n\nWhat caught his eye: '+q.hint:'')+(q?.forHim?'\n\nYour note, as he got it: '+q.forHim:q?.forHimCut?'\n\nYour note had something secret in it, so he did not get it. Try it without the secret part.':'')+'\n\nThe nudge: '+(q?.nudge||(q?.nudgeCut?'thrown out, because it gave something away.':'none this time.')))}</div>`}}
+    if(m.who==='nar'||m.who==='mean')t=(m.who==='nar'&&!m.skip&&!m.call&&u&&i>S.chat.indexOf(u)&&speaker(m)?b('redo1','Regenerate')+(u.done?b('fb','Feedback'):''):'')+(m.alts?.length>1?b('prev','‹')+`<button disabled>${m.ai+1} of ${m.alts.length}</button>`+b('next','›'):'')+b('edit','Edit');
+    if(lastHim||(m.who==='nar'&&u&&i>S.chat.indexOf(u)&&speaker(m)))x+=fbList(speaker(m));
     t+=b('del',m.who==='nar'&&groups(m).length>1?'Delete all':'Delete');if(!last)t+=b('back','Go back to here');
     const lab=m.who==='him'?head('@him',shortName()):m.who==='you'?head('@her',her()):m.who==='mean'?head('@him','Meanwhile, '+shortName()):'';
     return line+`<article class="msg ${m.who}" data-id="${m.id}">${lab}<div class="body">${m.who==='nar'?bubbles(m):m.who==='you'?herBody(m):fmt(text(m),m.old)}</div>${working?'':`<div class="tools">${t}</div>`}${x}</article>`+chapBox(m)}).join('')+skipBox()
     ||`<div class="empty">${S.char.card?(S.opening.trim()?'<button class="main" id="begin">Start with your opening</button>':'Set the scene, or just start talking.'):'Open Backstage to paste in your key and your character.'}</div>`;
   ui();side();if(pin)$('chat').scrollTop=1e9}
+const u_stuck=()=>{const u=lastTurn();return !!u&&u.auto&&!u.done};
 $('list').onclick=e=>{if(e.target.id==='begin')return begin();const b=e.target.closest('button[data-a]');if(!b||working)return;const m=S.chat.find(x=>x.id===b.closest('.msg').dataset.id),a=b.dataset.a;
   if(a==='peek')m.peek=!m.peek;
-  if(a==='prev')m.vi=(m.vi-1+m.vars.length)%m.vars.length;
-  if(a==='next')m.vi=(m.vi+1)%m.vars.length;
+  if(a==='prev'||a==='next'){const d=a==='next'?1:-1;if(m.vars)m.vi=(m.vi+d+m.vars.length)%m.vars.length;else setAlt(m,(m.ai+d+m.alts.length)%m.alts.length)}
+  if(a==='redo1'){guard(()=>redoOne(m));return}
   if(a==='undo'){const f=m.side?S.chat.find(x=>x.side===m.side):m;rewind(f);$('box').value=m.auto?'':m.text;grow();fail('')}
   if(a==='back'){goBack(m);return}
+  if((a==='again'||a==='alt'||a==='fb')&&u_stuck())rewind(lastTurn());
   if(a==='again'){guard(()=>sayAgain(m));return}
   if(a==='alt'){if(!S.bmodel){openPanel('set');const x=document.querySelector('[data-p=bmodel]');x.scrollIntoView({block:'center'});x.focus();return}guard(()=>sayAgain(m,S.bmodel));return}
   if(a==='redo'){if(m.after)redoAfter(m);else redoNar();return}
@@ -1301,17 +1347,17 @@ function panel(){
     <label>How many recent messages he sees<small>More costs more.</small><input type="number" min="6" max="200" data-p="ctx" value="${esc(S.ctx)}"></label>
     <label>Text size<small>Drag it until it is easy on your eyes.</small><input type="range" min="15" max="28" data-p="size" value="${esc(S.size)}"></label>
     <label class="check"><input type="checkbox" data-c="hideKeys" ${S.hideKeys?'checked':''}> Hide the formatting guide above the text box</label>
-    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 36</p>
+    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 37</p>
     <div class="row"><button data-do="export">Download backup of this story</button><button data-do="import">Load backup</button></div><p class="hint">Loading a backup adds it as its own story, so it never replaces anything. Backups never include your key.</p>`
   }[tab]()}
 $('title').style.cursor='pointer';$('title').onclick=()=>{if(!working)openPanel('stories')};
 $('again').onclick=()=>restart();
 $('open').onclick=()=>{if(!working)openPanel()};
-$('tabs').onclick=e=>{const t=e.target.dataset.t;if(!t)return;if(t==='x'){$('panel').classList.remove('open');draw();cloudSoon(3000)}else{tab=t;panel();$('page').scrollTop=0}};
+$('tabs').onclick=e=>{const t=e.target.dataset.t;if(!t)return;if(t==='x'){$('panel').classList.remove('open');draw();if(backTo!==null){$('chat').scrollTop=backTo;backTo=null}cloudSoon(3000)}else{tab=t;panel();$('page').scrollTop=0}};
 $('pg').oninput=e=>{const d=e.target.dataset,v=e.target.value;if(d.c){S[d.c]=e.target.checked}if(d.w){S.scene.present=e.target.checked;S.tab='hers'}if(d.mem)S.mem[d.mem].t=v;if(d.saga)S.saga=v.split('\n').filter(x=>x.trim());if(d.ln)S.lore[d.ln].name=v;if(d.lk)S.lore[d.lk].keys=v;if(d.lt)S.lore[d.lt].text=v;if(d.la)S.lore[d.la].always=e.target.checked;if(d.qa)S.qa[d.qa].a=v;if(d.clues)S.clues=v.split('\n').filter(x=>x.trim());if(d.looks)S.looks=v.split('\n').filter(x=>x.trim());if(d.cc)S.char[d.cc]=e.target.checked;if(d.b)S.beats[d.i][d.b]=v;if(d.m){S.feel[d.m]=+v;$('m-'+d.m).textContent=v}if(d.p)put(d.p,d.p==='key'||d.p.endsWith('model')?v.trim():v);if(d.n)S.notes[d.n].t=v;if(d.cn){const was=S.npcs[d.cn].name;if(S.pics[was]&&v.trim()){S.pics[v]=S.pics[was];delete S.pics[was]}if(!S.pics[was]||v.trim())S.npcs[d.cn].name=v;if(S.star&&S.star===was)S.star=v}if(d.ck)S.npcs[d.ck].card=v;if(d.cl)S.npcs[d.cl].log=v.split('\n').filter(x=>x.trim());if(d.cs)S.npcs[d.cs].sheet=v;if(d.cb){const n=S.npcs[d.cb];n.sheet=n.base=v}save();if(d.p==='size'||d.c)ui()};
 function restart(){if(working)return;undoCut=null;const gone=S.npcs.filter(n=>n.base===undefined).map(n=>n.name);
   if(S.chat.length&&!confirm('Restart from the opening? This clears the chat, the notebook and your side notes. Kept people go back to how you wrote them.'+(gone.length?' These people are not kept and will be removed: '+gone.join(', ')+'.':'')))return;begin()}
-function begin(){S.chat=[];S.notes=[];S.npcs=S.npcs.filter(n=>n.base!==undefined).map(n=>({...n,sheet:n.base,log:[]}));S.scene=fresh().scene;S.feel=fresh().feel;S.looks=[];S.clock=0;S.mem=[];S.saga=[];S.memAt='';S.clues=[];S.theory='';S.clueAt='';S.plans=[];S.ooc=[];S.skip=null;S.chaps=[];S.moved={};S.sideAt=0;S.cue='';S.wnotes='';S.tugs=[];S.ask=null;S.qa=[];S.beats.forEach(b=>{b.status='locked';b.go=false;b.begun=false});S.tab='hers';direct=false;const o=brk(names(S.opening.trim()));
+function begin(){S.chat=[];S.notes=[];S.npcs=S.npcs.filter(n=>n.base!==undefined).map(n=>({...n,sheet:n.base,log:[]}));S.scene=fresh().scene;S.feel=fresh().feel;S.looks=[];S.clock=0;S.mem=[];S.saga=[];S.memAt='';S.clues=[];S.theory='';S.clueAt='';S.plans=[];S.ooc=[];S.skip=null;S.chaps=[];S.moved={};S.callAt=-6;S.sideAt=0;S.cue='';S.wnotes='';S.tugs=[];S.ask=null;S.qa=[];S.beats.forEach(b=>{b.status='locked';b.go=false;b.begun=false});S.tab='hers';direct=false;const o=brk(names(S.opening.trim()));
   if(o)S.chat.push(S.openAs==='nar'?{id:uid(),who:'nar',text:o,heSaw:true,sc:'both'}:{id:uid(),who:'him',vars:[{text:o,stance:''}],vi:0,sc:'both'});save();$('panel').classList.remove('open');fail('');draw(true)}
 $('pg').onclick=e=>{const {do:a,i}=e.target.dataset;if(!a)return;
   if(a==='recase'){if(working)return;const was=[S.clues,S.theory,S.clueAt];S.clueAt='';S.clues=[];S.theory='';e.target.disabled=true;e.target.textContent='Reading…';guard(async()=>{try{await fileCase(true)}catch(x){[S.clues,S.theory,S.clueAt]=was;throw x instanceof SyntaxError?Error('The case file came back garbled, so I kept the old one. Try again.'):x}}).then(()=>{if($('panel').classList.contains('open'))panel()});return}
