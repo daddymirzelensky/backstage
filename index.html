@@ -671,7 +671,7 @@ function panel(){
     <label>Randomness<small>Lower is steadier. 1 is the most it will use.</small><input type="number" step="0.05" min="0" max="1" data-p="temp" value="${esc(S.temp)}"></label>
     <label>Text size<input type="range" min="15" max="28" data-p="size" value="${esc(S.size)}"></label>
     <label class="check"><input type="checkbox" data-c="hideKeys" ${S.hideKeys?'checked':''}> Hide the formatting guide above the text box</label>
-    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 51<br><a href="old/" style="color:inherit">Open the old version</a></p>
+    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 52<br><a href="old/" style="color:inherit">Open the old version</a></p>
     <div class="row"><button data-do="export">Download backup of this story</button><button data-do="import">Load backup</button></div><p class="hint">Loading a backup adds it as its own story. Backups never include your key.</p>`
   }[tab]()}
 $('title').style.cursor='pointer';
@@ -773,6 +773,7 @@ HE IS QUICK. Before you write, work out for yourself: what exactly just happened
 HE DRIVES. He wants things and goes after them. In every passage he does something that changes the scene or gives ${her()} something real to answer: a move, a claim, a dare, a story, an offer. At most one question, and often none. He never repeats ${her()}'s words back, checks if ${her()} is all right with him being there, or backs off because ${her()} was short with him. If ${her()} is really hurt or means it, he stops.
 HE ONLY KNOWS WHAT HE SAW, HEARD OR WAS TOLD. The player explains things to you in ((notes)), like what somebody really thinks. That is for you, and he does not know it. He can only catch what shows.
 THIS IS REAL LIFE. Where he is and what his job has him doing at this moment decide what he can see, hear, say and do. When he works, he works, and he is excellent at it. Things take as long as they take. The people around him have jobs of their own. If it could not happen on a real day like this one, it does not happen.
+TALK HAPPENS ON THE PAGE. When people speak, write the conversation out line by line, everybody in their own words, with his thoughts in between. Never report or sum up what was said. A talk that is not worth playing out is not worth mentioning.
 OTHER PEOPLE are in his telling, each with a voice of their own from their page. The book is about ${shortName()} and ${her()}. Nobody walks in, interrupts or turns up unless they were already there, the player brought them in, or he goes and finds them.
 ${GUARD()} He can have a back and forth with other people in one passage. With ${her()} he speaks, and then it is ${her()}'s turn.
 WHEN A SCENE HAS RUN OUT, because ${her()} said goodbye, walked off or there is nothing left in it, end it in a few lines. Then put *** on its own line and open the next one, later, at a moment worth having, with the two of them running into each other for an ordinary reason. Say where, when and what he is doing in the first lines. Leave it ready for ${her()}.
@@ -786,7 +787,7 @@ ${pron()}
 ${field('THE WORLD',S.world)}${field('WHAT ANYONE CAN SEE ABOUT '+her(),S.you.seen)}${field('LINES NOBODY HERE EVER CROSSES. Nobody hints at it either',S.lines)}${field('NICKNAMES. Every name on a line is the same person',S.spell)}${cast(u,true)}${l}${field('ABOUT '+shortName()+', who is not here',S.char.card.slice(0,900))}
 [HOW YOU WRITE IT]
 Third person, present tense. Short: 40 to 180 words. One or two people talk, the ones ${her()} is with or talking to, each exactly like their page: their own way of talking, their own mood, busy with their own thing. They want something too, and they give ${her()} something to answer.
-They only know what is on their page and what they saw or heard. When nobody is there, write what is going on around ${her()} in two or three plain sentences.
+What they say is on the page in their own words, never summed up. They only know what is on their page and what they saw or heard. When nobody is there, write what is going on around ${her()} in two or three plain sentences.
 ${GUARD()} ${shortName()} does not turn up, call or text unless the player says so.
 Real life: people have jobs, things take time, and nobody explains what everybody knows.
 Speech in "quotation marks", everything else plain, a blank line between paragraphs.
