@@ -65,6 +65,7 @@ footer{padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px
 textarea,input,select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 #box{resize:none;max-height:38vh;font-size:16px}
 #busy{color:var(--soft);font-size:13px;min-height:20px}
+.gapline{text-align:center;color:var(--soft);letter-spacing:.4em;margin:1.2em 0}
 #send{white-space:nowrap}
 .tools button[data-a=more]{padding:6px 12px}
 #panel{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:5}
@@ -261,6 +262,7 @@ const mute=t=>String(t).replace(/["\u201c][^"\u201c\u201d]*["\u201d]/g,' zzq ');
 /* ---------- his notebook: short, in his words, and he puts things together in it ---------- */
 const casePrompt=()=>names(`You keep the private notebook of ${shortName()}, who is telling a novel. He is nosy and quick, and he is slowly working people out, ${her()} most of all. You get his notebook and what has happened since. You write it up again.
 ${pron()}
+${GAP}
 clues: 16 at the most, oldest first, each one short plain sentence as he would jot it down, "I" is him. Only things that do not add up about a person: something they own that does not fit, a skill nobody mentioned, a language or a word they should not have, a question they dodged, a reaction that was too strong, who they are easy with and who not, what somebody else let slip. Put things that belong together into one line. Leave out his own habits, banter, looks, routine, and anything that has been explained since.
 theories: up to three, in his voice, each one a real explanation that ties at least two of the clues together. They can be wrong, funny or a bit much, and he believes them for now. Keep an old one until something on the page rules it out. When something new changes one, change it. He only names a person when something he saw or heard points to that person.
 Use only what is on this page. He cannot know anything he did not see, hear or get told.
@@ -341,7 +343,7 @@ What counts, and the only words you may use for kind:
 - cannot_know: ${shortName()} knows something that was only in the player's private lines, or that nobody told or showed him. A guess, a suspicion or a clever conclusion from what he saw is fine.
 - impossible: it could not really happen from where he is and what he is doing, like chatting with somebody in the wings while performing.
 - speaks_for_her: it makes up words, actions or thoughts for ${her()} that the player did not write.
-After a line with only dots or stars, a new scene begins. It may be a new place and time, and ${her()} may be there.
+${GAP} So a new place, a new time or other people after one is not a mistake, and ${her()} may be there.
 What never counts: style, tone, jokes, rudeness, opinions, private thoughts, remembering or mentioning somebody who is not there, being wrong about a person, a new small object or everyday detail, or anything the facts do not cover.
 Most passages have no problem. Report one only when you can copy the words that are wrong and the fact they break. When unsure, there is no problem.
 Reply with one JSON object: {"problems":[{"kind":"","fact":"the fact it breaks, copied from the page","wrong":"the words in the passage that break it, copied","fix":"one short plain sentence on what has to be different"}]}. An empty list when there is none.`);
@@ -381,7 +383,7 @@ async function remember(force){
     if(force?left<1:left<(r?MEMKEEP+8:MEMEVERY))return;const to=Math.min(S.chat.length-(force?0:MEMKEEP),from+40),part=S.chat.slice(from,to);$('busy').textContent='Filing away memories\u2026';
     const seen=view(part,true).map(m=>(m.role==='assistant'?'ME: ':'WHAT I SAW AND HEARD: ')+m.content).join('\n\n'),pins=S.mem.filter(m=>m.pin),loose=S.mem.filter(m=>!m.pin);let a=null;
     if(!seen.trim()){S.memAt=part[part.length-1].id;save();continue}
-    for(let k=0;k<2&&!a;k++)try{a=parseList(await call(S.nmodel||S.model,[{role:'system',content:names(`You keep ${shortName()}'s memory in a story. Write as ${shortName()}, first person, past tense: what I did, saw, heard, was told, and how I felt about it. Only what is in the events below.
+    for(let k=0;k<2&&!a;k++)try{a=parseList(await call(S.nmodel||S.model,[{role:'system',content:names(`You keep ${shortName()}'s memory in a story. Write as ${shortName()}, first person, past tense: what I did, saw, heard, was told, and how I felt about it. Only what is in the events below. ${GAP}
 ${pins.length?'Already saved separately, do not repeat:\n'+pins.map(m=>m.t).join('\n')+'\n':''}Return the whole updated list, oldest first, one short plain sentence each, 40 at most. Always keep: how each person treats me and treats others, and when that changes, anything odd or unexplained, facts learned about people and who said them, promises, fights, firsts, injuries, unanswered questions. Leave out gestures, small talk and routine. Merge small moments that say the same thing. Never invent anything, and never add an explanation that is not in the events.
 Reply with one JSON object: {"memories":["",""]}`)},{role:'user',content:`CURRENT LIST\n${loose.map(m=>m.t).join('\n')||'(empty)'}\n\nNEW EVENTS\n${seen}\n\nReturn the JSON.`}],{json:true,temp:.3,max:3500}))}catch(e){if(e.name==='AbortError')throw e;if(!(e instanceof SyntaxError)&&e!==0)throw e}
     if(!a)return;const old=loose.map(m=>m.t),safe=old.length&&old.length<=30&&a.length<old.length*.5?[...old,...a.filter(x=>!old.includes(x))]:a;
@@ -632,7 +634,7 @@ function draw(force){const pin=force||near();const u=lastTurn(),L=$('list');let 
     if(m.who==='nar'||m.who==='mean')t=(m.alts?.length>1?b('prev','\u2039')+`<button disabled>${m.ai+1} of ${m.alts.length}</button>`+b('next','\u203a'):'')+b('edit','Edit');
     t+=b('del','Delete');if(!last)t+=b('back','Go back to here');
     const lab=m.who==='him'?head('@him',shortName()):m.who==='you'?head('@her',her()):m.who==='mean'?head('@him','Meanwhile, '+shortName()):'';
-    return line+`<article class="msg ${m.who}" data-id="${m.id}">${lab}<div class="body">${m.who==='nar'?bubbles(m):m.who==='you'?herBody(m):fmt(text(m),m.old)}</div>${tools(m,f,t)}${x}</article>`+chapBox(m)}).join('')
+    return line+`<article class="msg ${m.who}" data-id="${m.id}">${lab}<div class="body">${m.who==='nar'?bubbles(m):gaps(m.who==='you'?herBody(m):fmt(text(m),m.old))}</div>${tools(m,f,t)}${x}</article>`+chapBox(m)}).join('')
     ||`<div class="empty">${S.char.card?(S.opening.trim()?'<button class="main" id="begin">Start with your opening</button>':'Set the scene, or just start talking.'):'Open Backstage to paste in your key and your character.'}</div>`;
   ui();if(pin)$('chat').scrollTop=1e9}
 $('where').onclick=()=>{if(!working)openPanel('where')};
@@ -671,7 +673,7 @@ function panel(){
     <label>Randomness<small>Lower is steadier. 1 is the most it will use.</small><input type="number" step="0.05" min="0" max="1" data-p="temp" value="${esc(S.temp)}"></label>
     <label>Text size<input type="range" min="15" max="28" data-p="size" value="${esc(S.size)}"></label>
     <label class="check"><input type="checkbox" data-c="hideKeys" ${S.hideKeys?'checked':''}> Hide the formatting guide above the text box</label>
-    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 53<br><a href="old/" style="color:inherit">Open the old version</a></p>
+    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 54<br><a href="old/" style="color:inherit">Open the old version</a></p>
     <div class="row"><button data-do="export">Download backup of this story</button><button data-do="import">Load backup</button></div><p class="hint">Loading a backup adds it as its own story. Backups never include your key.</p>`
   }[tab]()}
 $('title').style.cursor='pointer';
@@ -697,6 +699,8 @@ async function loadModels(){try{const j=await(await fetch('https://openrouter.ai
   save();if(tab==='set'&&$('panel').classList.contains('open')&&!$('pg').contains(document.activeElement))panel()}catch(e){}}
 /* ---------- OpenRouter ---------- */
 const noThink=new Set();
+/* *** on its own line is kept in the text as three dots */
+const GAP='A line with only *** or \u00b7 \u00b7 \u00b7 on it is a time break. Time has passed between what is above it and what is below it, and the place may have changed too. What is below it is now.';
 /* ---------- what he can see ---------- */
 /* her message in lines, cut so that putting them back together gives exactly what she wrote */
 function units(t){const out=[];let a=0,q=false;for(let i=0;i<t.length;i++){const c=t[i],next=t.slice(i+1);let shut=false;
@@ -719,7 +723,7 @@ const readPrompt=()=>names(`You keep track of an interactive novel. ${shortName(
 ${pron()}
 ${field('PEOPLE IN THIS STORY',S.npcs.map(n=>`${n.name}: ${(n.sheet||'').split('\n').find(x=>/role|looks/i.test(x))||''}`.slice(0,140)).join('\n'))}${field('NICKNAMES. Every name on a line is the same person',S.spell)}${field('SECRETS. Only you know these. Use them to see what matters, and never put them in your answer',S.secret)}
 Report:
-- inner: the numbers of the lines that nobody standing there could see or hear at all: ${her()}'s thoughts, feelings, memories, reasons, hopes, and background explained to the reader. A line with anything visible or audible in it is not inner, even when it also says how ${her()} feels. Lines that set the place, the time or what everyone is doing are not inner. When unsure, leave it out.
+- inner: the numbers of the lines that nobody standing there could see or hear at all: ${her()}'s thoughts, feelings, memories, reasons, hopes, and background explained to the reader. A line with anything visible or audible in it is not inner, even when it also says how ${her()} feels. Lines that set the place, the time or what everyone is doing are not inner. ${GAP} Only people the part below it mentions, or who would clearly still be there, are here. When unsure, leave it out.
 - snag: the numbers of at most two lines where somebody watching could see or hear something about ${her()} that does not fit: a slip, a skill, a language, an object, a reaction that is too strong, being warm with somebody else. The secrets tell you which ones matter. Most messages have none.
 - together: true when, at the end of this message, ${shortName()} is close enough to see or hear ${her()}. That stays the way it was unless the writing changes it. A note that says he is there, walks in or overhears makes it true. ${her()} going somewhere without him makes it false.
 - place and time: where and when this is now, in a few words each. Copy the old ones when nothing changed. A new day, a new city or a jump in time changes them.
@@ -736,7 +740,7 @@ async function read(u){$('busy').textContent='Reading\u2026';const was=S.scene.p
   const ask=`WHERE THINGS STOOD\nTogether: ${was}\nPlace: ${sc.her||sc.him||'not set'}\nTime: ${sc.herTime||sc.himTime||'not set'}\n${shortName()} was: ${sc.doing||'not set'}\nAlso here: ${sc.room||'nobody'}\n\nTHE LAST PAGES\n${back.join('\n\n')||'(the story is just starting)'}\n\n${her().toUpperCase()}'S NEW MESSAGE, LINE BY LINE\n${parts.map((x,n)=>x.trim()?`${n}: ${x.trim()}`:'').filter(Boolean).join('\n')||'(nothing new)'}${nt?`\n\nNOTE FROM THE WRITER, about what happens or what is true now\n${nt}`:''}${thoughts(u.text).length?`\n\n${her().toUpperCase()}'S SILENT THOUGHTS, which nobody can know\n${thoughts(u.text).join('\n')}`:''}\n\nReturn the JSON.`;
   for(let k=0;k<2;k++)try{j=readJSON(await call(S.nmodel||S.model,[{role:'system',content:readPrompt()},{role:'user',content:ask}],{json:true,temp:0,max:900,think:true}),true);break}catch(e){if(e.name==='AbortError')throw e;if(k&&!(e instanceof SyntaxError)&&e!==0)throw e;j={}}
   const nums=x=>[].concat(x??[]).map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<parts.length),talky=x=>/["\u201c\u201d]/.test(x);
-  const inner=new Set(nums(j.inner).filter(n=>!talky(parts[n]))),together=u.join||u.leap?true:typeof j.together==='boolean'?j.together:was;
+  const inner=new Set(nums(j.inner).filter(n=>!talky(parts[n])&&/[\p{L}\p{N}]/u.test(parts[n]))),together=u.join||u.leap?true:typeof j.together==='boolean'?j.together:was;
   u.n2=true;u.saw=was||together;u.seen=u.saw?parts.filter((_,n)=>!inner.has(n)).join('').replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim():'';
   u.hid=u.saw?parts.filter((_,n)=>inner.has(n)).map(x=>x.trim()).filter(Boolean):[];u.snag=u.saw?nums(j.snag).filter(n=>!inner.has(n)).slice(0,2).map(n=>parts[n].trim()).filter(Boolean):[];
   const place=s_(j.place).slice(0,120),time=s_(j.time).slice(0,80),lead=n=>isHim(n)||sameName(n,her()),room=Array.isArray(j.others)?[...new Set(j.others.map(s_).filter(n=>n&&n.length<50&&!lead(n)).map(real))]:null;
@@ -777,6 +781,7 @@ TALK HAPPENS ON THE PAGE. When people speak, write the conversation out line by 
 OTHER PEOPLE are in his telling, each with a voice of their own from their page. The book is about ${shortName()} and ${her()}. Nobody walks in, interrupts or turns up unless they were already there, the player brought them in, or he goes and finds them.
 ${GUARD()} He can have a back and forth with other people in one passage. With ${her()} he speaks, and then it is ${her()}'s turn.
 WHEN A SCENE HAS RUN OUT, because ${her()} said goodbye, walked off or there is nothing left in it, end it in a few lines. Then put *** on its own line and open the next one, later, at a moment worth having, with the two of them running into each other for an ordinary reason. Say where, when and what he is doing in the first lines. Leave it ready for ${her()}.
+TIME BREAKS. ${GAP} Pick up from the last part, and never carry on with something from before the break as if it were still going on. Use *** yourself whenever he does the next thing later or somewhere else, and start the new part already in it. Never squeeze an hour into a few lines or walk him from place to place.
 ON THE PAGE: thoughts in *asterisks*, speech in "quotation marks", everything else plain, a blank line between paragraphs. Quick, plain sentences. It is funny because of what he notices and what he dares to say, never because of a gag, a set-up or a clever comparison. The length follows the moment: around 80 words for a jab, up to 350 when something lands. At least one thought. Comparisons are rare. He does not make fun of himself or scold himself if he did in the last passage. No summing up, no closing line that sounds written.
 ${TONGUE()}
 ${field('WHAT THE PLAYER HAS ASKED FOR. This outranks the rest',S.lessons)}${field('NEVER',c.banned)}
@@ -786,7 +791,7 @@ const themSystem=(u,l)=>names(`You are the other voice in a novel. ${shortName()
 ${pron()}
 ${field('THE WORLD',S.world)}${field('WHAT ANYONE CAN SEE ABOUT '+her(),S.you.seen)}${field('LINES NOBODY HERE EVER CROSSES. Nobody hints at it either',S.lines)}${field('NICKNAMES. Every name on a line is the same person',S.spell)}${cast(u,true)}${l}${field('ABOUT '+shortName()+', who is not here',S.char.card.slice(0,900))}
 [HOW YOU WRITE IT]
-Third person, present tense. Short: 40 to 180 words. One or two people talk, the ones ${her()} is with or talking to, each exactly like their page: their own way of talking, their own mood, busy with their own thing. They want something too, and they give ${her()} something to answer.
+Third person, present tense. Short: 40 to 180 words. One or two people talk, the ones ${her()} is with or talking to, each exactly like their page: their own way of talking, their own mood, busy with their own thing. They want something too, and they give ${her()} something to answer. ${GAP}
 What they say is on the page in their own words, never summed up. They only know what is on their page and what they saw or heard. When nobody is there, write what is going on around ${her()} in two or three plain sentences.
 ${GUARD()} ${shortName()} does not turn up, call or text unless the player says so.
 Real life: people have jobs, things take time, and nobody explains what everybody knows.
@@ -835,6 +840,7 @@ $('keys').onclick=e=>{const k=e.target.dataset.k;if(!k)return;const [l,r]=k.spli
   b.value=v.slice(0,i)+l+v.slice(i,j)+r+v.slice(j);b.focus();const p=j>i?j+l.length+r.length:i+l.length;b.setSelectionRange(p,p);grow();ui()};
 /* the newest message shows what you use most; the rest is behind one button */
 const tools=(m,first,rest)=>{if(working)return '';const on=opened===m.id;return `<div class="tools">${first}${rest?`<button data-a="more" aria-expanded="${on}" aria-label="${on?'Fewer':'More'} buttons">${on?'Less':'\u2022\u2022\u2022'}</button>`:''}${on?rest:''}</div>`};
+const gaps=h=>h.replace(/<p>(?:\u00b7\s*){3}<\/p>/g,'<div class="gapline" role="separator" aria-label="Time passes">\u00b7 \u00b7 \u00b7</div>');
 const peekHer=m=>m.saw===false?'Nothing. He was not there.':(m.seen||(m.n2?'Nothing yet, only your note.':'Nothing. He was not there.'))+(m.hid?.length?'\n\nKept from him, because nobody could see it:\n'+m.hid.join('\n'):'')+(m.snag?.length?'\n\nWhat should catch his eye:\n'+m.snag.join('\n'):'');
 const peekHim=v=>[v.plain?'This is the plain version: only his card and the chat.':'',v.sat?'The babysitter sent the first try back:\n'+v.sat:'',v.why?'What the writer was thinking:\n'+v.why:''].filter(Boolean).join('\n\n')||'Nothing to show for this one.';
 $('list').onclick=e=>{if(e.target.id==='begin')return begin();const b=e.target.closest('button[data-a]');if(!b||working)return;const m=S.chat.find(x=>x.id===b.closest('.msg').dataset.id),a=b.dataset.a;
