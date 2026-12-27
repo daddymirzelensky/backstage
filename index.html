@@ -331,7 +331,7 @@ Reply with one JSON object: {"narration":"","attraction":0,"why":"one short sent
     let j=null;try{j=readJSON(t)}catch(e){}if(!j||!isFinite(j.attraction))return;S.score={key:scoreKey(),n:clamp(j.attraction,0,10),why:s_(j.why)}}
   S.feel.attraction=S.score.n;if(!S.feel.why)S.feel.why=S.score.why;save()}
 /* how much room his head gets. Small talk moves, but he always has a head; a real clue or a note about him makes him stop */
-function pace(upto,sc){const u=upto.filter(isTurn).pop();if(!u||sc==='his'||!S.scene.present)return 'mid';if(u.heavy)return 'long';
+function pace(upto,sc){const u=upto.filter(isTurn).pop();if(!u||sc==='his'||!S.scene.present)return 'mid';if(u.over)return 'quick';if(u.heavy)return 'long';
   const his=upto.slice((lastChap(upto)?.i??-1)+1).filter(m=>m.who==='him'&&(m.sc||'both')==='both').map(m=>m.vars[m.vi].pace||'mid').reverse(),since=f=>{const k=his.findIndex(f);return k<0?his.length:k};
   const big=since(p=>p==='long'||p==='catch');if((u.hint||u.forHim||u.doNow)&&big>0)return 'catch';if(big===0)return u.forHim?'mid':'quick';
   if(big>=7)return 'long';const n=words(publicText(u.text||'')).length;return n>45||u.enters||since(p=>p!=='quick')>=2?'mid':'quick'}
@@ -346,11 +346,11 @@ const TIC=/\b(?:if I had to guess|(?:my|the) (?:(?:best|only|first|honest) )?gue
 function chewed(upto){const last=upto.filter(m=>m.who==='him').slice(-4).map(m=>new Set(words(publicText(text(m)).replace(/\u2019/g,"'")+' '+mute(text(m))).map(stem)));if(last.length<2)return [];const u=upto.filter(isTurn).pop(),now=new Set(words((u?.seen||'')+' '+(u?.hint||'')+' '+(u?.forHim||'')).map(stem)),skip=new Set(words([him(),her(),...S.npcs.map(n=>n.name)].join(' ')).map(stem));
   const c=[...new Set([...S.clues.flatMap(x=>words(x.split(': ')[0])),...last.flatMap(x=>[...x]).filter(w=>/\d/.test(w)&&/[a-z]/.test(w))].map(stem))].filter(w=>w.length>2&&!DULL.has(w)&&!ENG.has(w)&&!skip.has(w)&&!now.has(w));return c.filter(w=>last.filter(x=>x.has(w)).length>1).slice(0,5)}
 const LEFT=/\bI(?:['\u2019]ll| will) (?:let you|leave you|get out of|be off)|\bsee you (?:at|later|there|around)|\bwon['\u2019]t keep (?:you|poking)|\b(?:step|walk|turn|head)(?:s|ing)? (?:back from|away|off|for the|out toward)/i;
-function pull(upto,sc){if(sc==='his'||!S.scene.present)return '';const h=upto.slice((lastChap(upto)?.i??-1)+1).filter(m=>m.who==='him'&&(m.sc||'both')==='both').slice(-3),n=h.filter(m=>LEFT.test(text(m))).length,c=chewed(upto);
+function pull(upto,sc){if(upto.filter(isTurn).pop()?.over||sc==='his'||!S.scene.present)return '';const h=upto.slice((lastChap(upto)?.i??-1)+1).filter(m=>m.who==='him'&&(m.sc||'both')==='both').slice(-3),n=h.filter(m=>LEFT.test(text(m))).length,c=chewed(upto);
   return (n?`Lately I have been the one to cut it short and go. This time I stay and give ${her()} something to answer, unless ${her()} just told me to go. `:'')+(c.length?`I have already gone over this in my head: ${c.join(', ')}. It stays out of this reply. `:'')}
 function anchor(sc,to,was=[],nudge='',enters=false,talk='',room='mid',u=null){const w=wornOut(),t=TOUCHLINE();
  return `[Right now: ${S.scene.him?`I am here: ${S.scene.him}${S.scene.himTime?' ('+S.scene.himTime+')':''}. `:''}${sc==='his'?`${her()} is not in this scene. This is my own life with my own people, and I do not bring ${her()} up unless the scene is about ${her()}.`:feelLine()}${sc==='his'?'':talk==='him'?` ${her()} is talking to ME, so I answer ${her()}, out loud.`:talk==='private'&&to?` ${her()} and ${to} are having their own conversation. I am not part of it, so I do not answer in it. I can hear it, think about it, or get on with my own thing.`:talk==='group'?` This is a group talking, and I am in it.`:to?` ${her()} is talking to ${to}, not to me. I do not answer for ${to}. I heard it, so I can still have a reaction.`:''}
-${nudge?`A gut feeling: ${nudge}\n`:''}${u?.hint?`What snags my attention: ${u.hint}. Nobody has told me what it means.\n`:''}${u?.forHim?`This happens in this reply, and I tell it as my own: ${u.forHim}\n`:''}${u?.doNow&&sc!=='his'?`This is what I do in this reply, in my own way and as part of what is going on: ${names(u.doNow)}\n`:''}${enters?`I am only just arriving, so I tell my arrival first: where I came from, what I was in the middle of, what I walk in on.\n`:''}${PACE[room]()} It sounds like HOW I SOUND, even if my last few replies did not.${w?' '+w:''}${t?' '+t:''}]`}
+${nudge?`A gut feeling: ${nudge}\n`:''}${u?.hint?`What snags my attention: ${u.hint}. Nobody has told me what it means.\n`:''}${u?.forHim?`This happens in this reply, and I tell it as my own: ${u.forHim}\n`:''}${u?.doNow&&sc!=='his'?`This is what I do in this reply, in my own way and as part of what is going on: ${names(u.doNow)}\n`:''}${u?.over&&sc!=='his'?`This scene is ending right here. I give one short reaction and let it end. I do not ask anything, start anything new or follow ${her()}, and I do not make it sad or final.\n`:''}${u?.jump?`It is ${u.jump.when}. I start in the middle of this new moment, with a line on what has been going on since, if I would think of it. What we talked about last time is over.\n`:''}${enters?`I am only just arriving, so I tell my arrival first: where I came from, what I was in the middle of, what I walk in on.\n`:''}${PACE[room]()} It sounds like HOW I SOUND, even if my last few replies did not.${w?' '+w:''}${t?' '+t:''}]`}
 /* lorebook: an entry is used when one of its keywords comes up as a whole word (a plural counts), or always */
 const loreHit=(e,f)=>String(e.keys||'').split(/[,\n]/).map(k=>flat(k).trim()).filter(k=>k.length>1).some(k=>f.includes(' '+k+' ')||f.includes(' '+k+'s ')||f.includes(' '+k+'es '));
 const lore=t=>{const f=flat(t),on=S.lore.filter(e=>s_(e.text)),a=on.filter(e=>e.always),k=on.filter(e=>!e.always&&loreHit(e,f)).slice(0,8);return [...a,...k].map(e=>(e.name?e.name.toUpperCase()+'\n':'')+e.text.trim()).join('\n\n')};
@@ -510,7 +510,7 @@ ${quietOn()?`- THIS STORY IS ABOUT ${him()} AND ${her()}. Keep it on them. Side 
 - Follow the writer. When the writer moves a thread somewhere you did not plan, that is the plan now.
 
 YOUR TOOLS THIS TURN
-- nudge, for ${him()}. ${NUDGE()}
+${jumpNow?JUMPRULE():''}- nudge, for ${him()}. ${NUDGE()}
 - If a ((note)) from the writer says what ${him()} notices, thinks or feels, make that the nudge, unless he could not know it.
 - stage, for everyone else. ${STAGE()}
 ${his?`- Right now the story follows ${him()} on his own. ${her()} is not there. Give this scene a life of its own.`:''}
@@ -522,12 +522,24 @@ ${BEATJOB()}
 ${LIMITS}
 
 Reply with one JSON object and nothing else:
-{"nudge":"","stage":"","threads":[{"n":null,"what":"","state":"","next":""}],"notes":"","ask":"","finished_plans":[],"cutaway":"","cutaway_because":"","stuck":false,"beat_ready":false,"beat_now":false,"beat_done":false}
+{"nudge":"","stage":"","threads":[{"n":null,"what":"","state":"","next":""}],"notes":"","ask":"","finished_plans":[],"cutaway":"","cutaway_because":"",${jumpNow?'"scene_over":false,"next_scene":{"when":"","what":""},':''}"stuck":false,"beat_ready":false,"beat_now":false,"beat_done":false}
 Use empty strings and empty lists when there is nothing.`);
 let weaveOff='';
+let jumpNow=false;
+/* ---------- a scene that is over ends, and the story goes to the next one ---------- */
+const sinceStart=u=>{const i=S.chat.indexOf(u);let n=0;const c=lastChap(S.chat.slice(0,i))?.i??-1;for(let k=i-1;k>c;k--){const m=S.chat[k];if(m.jump||m.skip)break;if(isTurn(m)&&m.who==='you'&&!m.auto)n++}return n};
+const canJump=u=>S.jumps!=='off'&&u.who==='you'&&!u.auto&&!u.join&&!u.side&&sinceStart(u)>=3&&!/\(\(/.test(u.text)&&!/\?/.test(publicText(u.text));
+const JUMPRULE=()=>`- scene_over: true when her new message ends this scene: a goodbye, somebody walking off, both of them back to work, or nothing left to say that has not been said. False while anybody is still waiting for an answer, or when something just happened that needs a reaction. A short or cold answer is not an ending. When unsure, false. This story does not play every minute of every day, so a scene that is done should end.
+- next_scene: only when scene_over is true. The next moment worth playing, with ${him()} and ${her()} in the same place, later than now: that night, the next day, a few days on. Skip whatever would only be routine. "when" is a few words, like "Two days later". "what" is one plain sentence on where they are and what is going on around them, chosen so that something between them can change. Never say what ${her()} does, says or feels beyond being there for an ordinary reason, never tell what happens in the scene, and never put a secret in it.
+`;
+async function jump(u){const o=u.over;if(!o||u.jumped||!u.done)return;const h=S.chat.slice(S.chat.indexOf(u)).filter(m=>m.who==='him').pop();if(h&&said(text(h)).some(x=>x.includes('?')))return;
+  const b=curBeat();if(b&&b.status==='open'&&b.by==='side')await sideScene('beat');
+  const at=S.chat.length,sn=snap();u.jumped=true;const m={id:uid(),who:'you',sc:'both',auto:true,join:true,done:false,snap:sn,jump:o,text:`((Time has passed. It is now: ${o.when}. The story picks up here: ${o.what} ${him()} and ${her()} are both there. Set time and both locations to match. The earlier conversation is long over, and nobody mentions that time was skipped.))`};
+  try{$('busy').textContent='Going to the next scene\u2026';S.chat.push(m);save();draw(true);await narrate(m);m.when=o.when;if(m.wants&&!answered(m))await speak()}
+  catch(e){console.warn('jump',e.message);S.chat.splice(at);restore(sn);save();draw();if(e.name==='AbortError')throw e}}
 async function weave(u){const his=u.who==='cut',i=S.chat.indexOf(u);
   const log=S.chat.slice(0,i).filter(m=>m.who!=='cut'&&!(m.who!=='you'&&salad(text(m)))).slice(-36).map(m=>`[${place[m.sc]||'TOGETHER'}] `+({you:her()+' (full text, private)',him:him(),nar:'Narrator',mean:'Meanwhile, '+him()}[m.who])+':\n'+text(m)).join('\n\n');
-  const msgs=[{role:'system',content:weavePrompt(his)},{role:'user',content:`STORY SO FAR\n${log||'(just starting)'}\n\n${his?`WHAT HAPPENS NOW\n${u.text?'(('+u.text+'))':'(his scene goes on)'}`:`THE WRITER'S NEW MESSAGE\n${u.text}`}\n\nReturn the JSON.`}];
+  jumpNow=canJump(u);const msgs=[{role:'system',content:weavePrompt(his)},{role:'user',content:`STORY SO FAR\n${log||'(just starting)'}\n\n${his?`WHAT HAPPENS NOW\n${u.text?'(('+u.text+'))':'(his scene goes on)'}`:`THE WRITER'S NEW MESSAGE\n${u.text}`}\n\nReturn the JSON.`}];
   for(let k=0;k<2;k++)try{return readJSON(await call(S.wmodel||S.model,msgs,{json:true,temp:.7,max:1800}),true)}catch(e){if(!(e instanceof SyntaxError)&&e!==0)throw e}
   throw Error('it came back garbled')}
 function keepThreads(j){
@@ -858,7 +870,7 @@ async function narrate(u){
   if(about&&mine&&!s_(j.note_for_him))j.note_for_him=`(${her()}'s writer wrote this, so "I" and "me" in it mean ${her()}.) ${mine}`;
   if(about&&!comes&&j.he_is_present===false){if(seesHer(u.text)){u.far=true;j.he_is_present=true;j.he_arrives=false}else if(mine)u.noteCut=mine}
   const nobody=quietOn()&&noted&&!his&&!inText(noteText(u.text)).length&&!SOMEBODY.test(noteText(u.text));if(nobody)j.note_for_others=false;
-  for(const k of ['nudge','stage','stuck','beat_ready','beat_now','beat_done','finished_plans'])j[k]=wv[k];
+  for(const k of ['nudge','stage','stuck','beat_ready','beat_now','beat_done','finished_plans','scene_over','next_scene'])j[k]=wv[k];
   if(bad&&(noted||his||u.join||!S.scene.present))throw Error('The narrator garbled that. Hit Try again, or pick another narrator model.');
   const p=his?false:u.join?true:typeof j.he_is_present==='boolean'?j.he_is_present:S.scene.present;
   const apart=!S.scene.present;u.enters=!!p&&j.he_arrives===true;u.talk=p&&!his&&/^(him|private|group)$/.test(s_(j.talk))?s_(j.talk):'';u.heavy=p&&j.heavy===true;{const raw=s_(j.hint).slice(0,240);u.hint=p&&!his&&raw&&!leaks(raw,u.text)?safeNudge(raw,u.text):'';const f=aboutHim(u.text)?s_(j.note_for_him).slice(0,700):'',direct=(u.text.match(/\(\([\s\S]*?\)\)/g)||[]).join(' ');u.forHim=p&&!his&&f&&!leaks(f,u.text)?safeNudge(f,u.text+' '+(direct.match(/[\p{L}\p{N}'-]+/gu)||[]).filter(w=>/^\p{Ll}/u.test(w)||/\d/.test(w)).join(' ')):'';u.forHimCut=!!f&&!u.forHim}
@@ -878,6 +890,7 @@ async function narrate(u){
   else if(bo&&b.by!=='side'){u.beatNow=!!(b.go||j.beat_now===true||beatAge(b)>=8);if(u.beatNow)b.begun=true}
   const stuck=j.stuck===true&&!S.chat.slice(0,S.chat.indexOf(u)).filter(isTurn).slice(-4).some(x=>x.stuck);u.stuck=stuck;
   const alone=!his&&!p,stage=quiet&&!u.beatNow&&!ask4&&!who.length?'':duet&&!toCast&&!u.beatNow&&!stuck?'':safeStage(s_(j.stage),log),must=(noteOut&&!noteStar&&!u.auto)||!!toCast||(!starUp&&(alone||(!!u.tried&&!quiet)))||u.beatNow||!!stage;
+  u.over=null;if(j.scene_over===true&&canJump(u)&&!u.doNow&&!u.heavy&&!u.beatNow&&!u.enters){const n=j.next_scene||{},w=s_(n.when).slice(0,50),t=s_(n.what).slice(0,300);u.over={when:w&&!leaks(w,u.text)?w:'Later',what:(t&&!leaks(t,u.text)&&safeStage(t,log)&&!/["\u201c]|\b(?:think|thought|feel|felt|remember|secret|wonder|miss|realiz|hopes?|wishes)/i.test(t)?t:'they end up in the same place again while they are both working.').replace(/([^.!?])$/,'$1.')}}
   u.room=next.room||'';
   const where=(next.room?`Also here, and hearing everything: ${next.room}. `:'')+(his?`${him()} is at: ${next.him||'place not set'}. Time: ${next.himTime||'not set'}.`:p?`${him()} and ${her()} are together at: ${next.her||'place not set'}. Time: ${next.herTime||'not set'}.${u.enters?` ${him()} is only just arriving. He tells his arrival himself, right after you, so mention it in a few words at most.`:''}`:`${her()} is at: ${next.her||'place not set'}. Time: ${next.herTime||'not set'}. ${him()} is NOT here and hears none of this. Do not mention what he is doing.`);
   /* she is talking to him: he answers first, and the others react to him */
@@ -892,7 +905,7 @@ async function narrate(u){
   if(star){c=c||{};c.parts=[...(c.parts||(s_(c.narration)?guess(tidy(s_(c.narration))):[])),star];c.narration=c.parts.map(x=>x.t).join('\n\n')}
   c=c||{};const n=c.parts?s_(c.narration):tidy(s_(c.narration)),parts=c.parts;j.beat_done=!!(b&&b.begun)&&(j.beat_done===true||c.beat_done===true);
   const raw_n=s_(j.nudge).slice(0,240);u.nudge=safeNudge(raw_n,his?'':u.text);u.nudgeCut=!!raw_n&&!u.nudge;
-  if(RETREAT.test(u.nudge||'')||(u.nudge||'').includes(him()))u.nudge='';S.scene=next;books(j);keepThreads(wv);u.cutTo=u.noteCut&&!p?'note:'+u.noteCut:!his&&!p&&!u.side&&bo&&b.by==='side'?'beat':!his&&!p&&canCut()&&words(s_(wv.cutaway_because)).length>3&&/^(lead|star)$/.test(s_(wv.cutaway))?s_(wv.cutaway):'';S.tugs=[...S.tugs,[u.nudge,stage].filter(Boolean).join(' / ')].slice(-5);people(c);S.clock++;if(u.doNow&&b){b.status='done';b.go=false;delete b.beatDid;S.clock=0}
+  if(RETREAT.test(u.nudge||'')||(u.nudge||'').includes(him())||u.over)u.nudge='';S.scene=next;books(j);keepThreads(wv);u.cutTo=u.noteCut&&!p?'note:'+u.noteCut:!his&&!p&&!u.side&&bo&&b.by==='side'?'beat':!his&&!p&&canCut()&&words(s_(wv.cutaway_because)).length>3&&/^(lead|star)$/.test(s_(wv.cutaway))?s_(wv.cutaway):'';S.tugs=[...S.tugs,[u.nudge,stage].filter(Boolean).join(' / ')].slice(-5);people(c);S.clock++;if(u.doNow&&b){b.status='done';b.go=false;delete b.beatDid;S.clock=0}
   if(his){after(j,true);Object.assign(u,{done:true,wants:true,seen:'',sc:'his',when:next.himTime});
     if(n)S.chat.push({id:uid(),who:'nar',text:n,parts,heSaw:true,sc:'his',when:u.when});splitChat();save();draw();return}
   if(!p)S.tab='hers';
@@ -988,7 +1001,7 @@ const lastTurn=()=>[...S.chat].reverse().find(isTurn);
 const answered=u=>S.chat.slice(S.chat.indexOf(u)).some(m=>m.who==='him');
 async function finish(){const u=lastTurn();if(!u)return;if(S.feel.attraction===null)await compare();const filing=fileCase().catch(()=>{}); /* runs alongside the narrator, so it adds no waiting */
   if(!u.done)await narrate(u);await filing;if(u.wants&&!answered(u)){await speak();await maybeFollow(u)}
-  if(u.who==='you'&&u.cutTo&&!S.scene.present){const k=u.cutTo;u.cutTo='';await sideScene(k)}
+  if(u.who==='you'&&u.cutTo&&!S.scene.present){const k=u.cutTo;u.cutTo='';await sideScene(k)}else if(u.who==='you'&&u.over)await jump(u);
   try{await remember()}catch(e){} /* never lose a turn over this; it tries again next time */}
 function unfinished(){const u=lastTurn();return u&&(!u.done||(u.wants&&!answered(u)))}
 let direct=false;
@@ -1366,7 +1379,7 @@ $('list').addEventListener('input',e=>{const c=S.chaps.find(c=>c.id===e.target.d
 $('list').addEventListener('click',e=>{const {ca,i}=e.target.dataset,c=ca&&S.chaps.find(c=>c.id===i);if(!c||working)return;if(ca==='shut')c.open=false;if(ca==='open')c.open=true;if(ca==='del')S.chaps=S.chaps.filter(x=>x!==c);save();draw()});
 function draw(force){const pin=force||near();const u=lastTurn(),L=$('list');let prev='both';
   L.innerHTML=S.chat.map((m,i)=>{const last=i===S.chat.length-1,lastHim=m.who==='him'&&!m.skip&&S.chat.slice(i+1).every(x=>x.after||(x===u&&x.auto&&!x.done)),b=(a,t)=>`<button data-a="${a}">${t}</button>`;let t='',x='',line='';
-    const sc=m.sc||'both';if(sc!==prev||m.span){line=`<div class="cutline ${sc}">${esc(m.skip?m.when:(sc==='star'?(m.by||'Someone')+'’s scene':m.side||S.chat[i-1]?.side?'Meanwhile, '+shortName():{both:'Together',his:'His scene',hers:'Your scene'}[sc])+(m.when&&!m.skip?', '+m.when:''))}</div>`;prev=sc}
+    const sc=m.sc||'both';if(sc!==prev||m.span||m.jump){line=`<div class="cutline ${sc}">${esc(m.jump?m.jump.when:m.skip?m.when:(sc==='star'?(m.by||'Someone')+'’s scene':m.side||S.chat[i-1]?.side?'Meanwhile, '+shortName():{both:'Together',his:'His scene',hers:'Your scene'}[sc])+(m.when&&!m.skip?', '+m.when:''))}</div>`;prev=sc}
     const undo=m===u?(u.done&&S.chat.slice(i+1).every(x=>x.who!=='nar')?b('redo','Ask the narrator again'):'')+b('undo','Undo turn'):'';
     if(isTurn(m)&&isNote(m)){const show=!!m.text&&!m.auto;t=(show?b('edit','Edit')+b('del','Delete'):'')+undo;
       return line+(t||show?`<div class="msg note" data-id="${m.id}"><div class="body">${show?under(m,true):''}</div>${working?'':`<div class="tools">${t}</div>`}</div>`:'')}
@@ -1438,12 +1451,13 @@ function panel(){
     <label>B plot model<small>Plays whoever you promote in the NPC booklet. Leave blank to use the same one as everyone else.</small><input list="ml" data-p="smodel" value="${esc(S.smodel)}"></label>
     <label class="check"><input type="checkbox" data-c="sides" ${S.sides?'checked':''}> Let him and the B plot have scenes of their own when you are apart</label>
     <label>Randomness<small>0.85 is a good place to start. Lower is steadier. 1 is the most it will use, because higher turns to nonsense.</small><input type="number" step="0.05" min="0" max="1" data-p="temp" value="${esc(S.temp)}"></label>
+    <label>When a scene is over<small>For this story. Undo takes you back if it picks the wrong moment.</small><select data-p="jumps"><option value="">Go to the next scene by itself</option><option value="off" ${S.jumps==='off'?'selected':''}>Stay until I move it</option></select></label>
     <label>When side characters join in<small>For this story. Notes, scenes you planned and people you talk to always count.</small><select data-p="crowd"><option value="">Only when I bring them in</option><option value="free" ${S.crowd==='free'?'selected':''}>Whenever they want</option></select></label>
     <label>How many people can talk at once<small>Not counting him. Nothing gets past this, not even a note.</small><input type="number" min="1" max="8" data-p="talk" value="${esc(S.talk)}"></label>
     <label>How many recent messages he sees<small>More costs more.</small><input type="number" min="6" max="200" data-p="ctx" value="${esc(S.ctx)}"></label>
     <label>Text size<small>Drag it until it is easy on your eyes.</small><input type="range" min="15" max="28" data-p="size" value="${esc(S.size)}"></label>
     <label class="check"><input type="checkbox" data-c="hideKeys" ${S.hideKeys?'checked':''}> Hide the formatting guide above the text box</label>
-    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 42</p>
+    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 43</p>
     <div class="row"><button data-do="export">Download backup of this story</button><button data-do="import">Load backup</button></div><p class="hint">Loading a backup adds it as its own story, so it never replaces anything. Backups never include your key.</p>`
   }[tab]()}
 $('title').style.cursor='pointer';$('title').onclick=()=>{if(!working)openPanel('stories')};
