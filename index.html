@@ -709,9 +709,10 @@ let starOn=false;const limit=()=>Math.max(1,(+S.talk||2)-(starOn?1:0));
 function once(j){const p=j.parts;if(!p)return j;const seen=new Set();j.parts=p.filter((x,i)=>{if(!x.w||!talks(x))return true;if(seen.has(x.w)&&p[i-1]?.w!==x.w)return false;seen.add(x.w);return true});j.narration=j.parts.map(x=>x.t).join('\n\n');return j}
 /* the people he just asked something directly */
 function askedBy(t){const room=S.scene.room.split(',').map(x=>x.trim()).filter(Boolean),out=[];
-  for(const para of String(t).split(/\n\s*\n/)){const q=said(para);if(!q.some(x=>x.includes('?')))continue;const f=flat(para.replace(/\*[^*]*\*/g,' '));
-    for(const n of S.npcs){if(room.length&&!room.some(r=>sameName(r,n.name)))continue;const l=akas().find(([m,a])=>[m,...a].some(x=>sameName(x,n.name)));
-      if([n.name,...n.name.split(/\s+/).filter(x=>x.length>2),...(l?[l[0],...l[1]]:[])].some(x=>f.includes(flat(x)))&&!out.includes(n.name))out.push(n.name)}}
+  /* only people who are standing there, and only when the question itself is said to them by name */
+  const line=[...String(t).matchAll(/["\u201c]([^"\u201c\u201d]+)["\u201d]/g)].flatMap(m=>m[1].split(/(?<=[.!?\u2026])\s+|\n+/)).filter(x=>x.includes('?'));
+  for(const q of line)for(const n of S.npcs){if(!room.some(r=>sameName(r,n.name)))continue;const l=akas().find(([m,a])=>[m,...a].some(x=>sameName(x,n.name))),call=[...new Set([n.name,...n.name.split(/\s+/).filter(x=>x.length>2),...(l?[l[0],...l[1]]:[])])].map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
+    if(new RegExp('(?:^\\W*(?:(?:hey|oi|yo|and|so|wait|yeah|no|right|okay|ok|\\uc57c),?\\s+)?(?:'+call+')[\\uc544\\uc57c]?\\s*[,!?\\u2014-])|(?:,\\s*(?:'+call+')[\\uc544\\uc57c]?\\s*\\?)','iu').test(q)&&!out.includes(n.name))out.push(n.name)}
   return out.slice(-2)}
 async function follow(u){
   const i=S.chat.indexOf(u),h=[...S.chat].reverse().find(m=>m.who==='him');if(!h||S.chat.indexOf(h)<i||S.chat.slice(i).some(m=>m.after)||u.sc==='hers')return;
@@ -1457,7 +1458,7 @@ function panel(){
     <label>How many recent messages he sees<small>More costs more.</small><input type="number" min="6" max="200" data-p="ctx" value="${esc(S.ctx)}"></label>
     <label>Text size<small>Drag it until it is easy on your eyes.</small><input type="range" min="15" max="28" data-p="size" value="${esc(S.size)}"></label>
     <label class="check"><input type="checkbox" data-c="hideKeys" ${S.hideKeys?'checked':''}> Hide the formatting guide above the text box</label>
-    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 43</p>
+    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 44</p>
     <div class="row"><button data-do="export">Download backup of this story</button><button data-do="import">Load backup</button></div><p class="hint">Loading a backup adds it as its own story, so it never replaces anything. Backups never include your key.</p>`
   }[tab]()}
 $('title').style.cursor='pointer';$('title').onclick=()=>{if(!working)openPanel('stories')};
