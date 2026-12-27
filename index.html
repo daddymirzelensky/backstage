@@ -722,7 +722,7 @@ async function follow(u){
   const st=starNpc(),askStar=!!st&&ask.includes(st.name),others=ask.filter(x=>!askStar||x!==st.name),starTurn=askStar||(!!st&&u.starUp&&!ask.length&&!!u.later&&!spoke.includes(st.name));let star=null,c=null;
   if(starTurn)star=await starWrites(st,{where,to:askStar?`${shortName()} just asked me something. I answer him, briefly.`:`I react to what ${shortName()} just said, briefly.`,tried:u.afterTried});
   if(others.length||!starTurn)c=await castWrites(u,his,where,stage,false,'',others.join(' and '),!!others.length,`WHAT YOU WRITE NOW. ${him()} has just answered, at the end of STORY SO FAR. ${others.length?`He asked ${others.join(' and ')} something, and only they answer, in one short line each.`:'One of the others may react to what was just said, in one short line. If nobody would, leave lines empty.'} Do not repeat anything that was already said. Do not answer for ${her()}${his?'':', and leave room for what she says next'}.`);
-  if(quietOn()&&u.sc!=='his'&&!ask.length&&c)onlyIn(c,u.letIn||[]);c=quietCast(c||{},{to:others.join(' and ')});notHis(c);people(c);const parts=[...(c.parts||(s_(c.narration)?guess(tidy(s_(c.narration))):[])),...(star?[star]:[])];if(parts.length)S.chat.push({id:uid(),who:'nar',text:parts.map(x=>x.t).join('\n\n'),parts,heSaw:true,sc:u.sc,when:u.when,after:true});splitChat();save();draw()}
+  if(quietOn()&&u.sc!=='his'&&!ask.length&&c)onlyIn(c,u.letIn||[]);c=quietCast(c||{},{to:others.join(' and ')});notHis(c);c=await sitCast(c,u,u.sc,S.scene,others.join(' and '));people(c);const parts=[...(c.parts||(s_(c.narration)?guess(tidy(s_(c.narration))):[])),...(star?[star]:[])];if(parts.length)S.chat.push({id:uid(),who:'nar',text:parts.map(x=>x.t).join('\n\n'),parts,heSaw:true,sc:u.sc,when:u.when,after:true});splitChat();save();draw()}
 const dropAfter=u=>{S.chat=S.chat.filter((m,i)=>!(m.after&&i>S.chat.indexOf(u)))};
 async function sayAgain(m,model){await speak(m,model);const u=lastTurn();if(!u)return;dropAfter(u);await maybeFollow(u)}
 /* this part is a bonus, so if it fails the turn still counts */
@@ -904,6 +904,7 @@ async function narrate(u){
   const wrote=!!s_(c?.narration)||!!star;
   if(noteOut&&!u.auto&&!wrote&&!u.enters&&!s_(j.change)&&(j.note_for_others===true||!p)&&!u.noteCut)throw Error('The narrator skipped your note. Hit Try again, or pick another model for everyone else.');
   if(star){c=c||{};c.parts=[...(c.parts||(s_(c.narration)?guess(tidy(s_(c.narration))):[])),star];c.narration=c.parts.map(x=>x.t).join('\n\n')}
+  if(c&&(c.parts?.length||s_(c.narration)))c=await sitCast(c,u,his?'his':p?'both':'hers',next,to);
   c=c||{};const n=c.parts?s_(c.narration):tidy(s_(c.narration)),parts=c.parts;j.beat_done=!!(b&&b.begun)&&(j.beat_done===true||c.beat_done===true);
   const raw_n=s_(j.nudge).slice(0,240);u.nudge=safeNudge(raw_n,his?'':u.text);u.nudgeCut=!!raw_n&&!u.nudge;
   if(RETREAT.test(u.nudge||'')||(u.nudge||'').includes(him())||u.over)u.nudge='';S.scene=next;books(j);keepThreads(wv);u.cutTo=u.noteCut&&!p?'note:'+u.noteCut:!his&&!p&&!u.side&&bo&&b.by==='side'?'beat':!his&&!p&&canCut()&&words(s_(wv.cutaway_because)).length>3&&/^(lead|star)$/.test(s_(wv.cutaway))?s_(wv.cutaway):'';S.tugs=[...S.tugs,[u.nudge,stage].filter(Boolean).join(' / ')].slice(-5);people(c);S.clock++;if(u.doNow&&b){b.status='done';b.go=false;delete b.beatDid;S.clock=0}
@@ -931,6 +932,37 @@ ${f.map(x=>'- '+x.text.replace(/\s*\n\s*/g,' ')).join('\n')}
 ${bad.length?`The version the writer did not like:\n${bad.map(b=>'+b.slice(0,1200)+').join('\n')}\n`:''}Make the fix obvious. Do not patch the old version, write it again from nothing. Whatever the writer did not complain about can stay true.]`}
 /* said out loud it can stay; in his head it is just a thought */
 const unguess=t=>String(t).split(/(["\u201c][^"\u201c\u201d]*["\u201d])/).map((p,i)=>i%2?p:p.replace(TIC,(m,o,all)=>/(?:^|[.!?*\n]\s*)$/.test(all.slice(0,o))?'Maybe ':'maybe ')).join('');
+/* ---------- the babysitter: reads what was written before she does, and only checks facts ---------- */
+const sitOn=()=>S.sitter!=='off'&&!!(S.nmodel||S.model);
+const SITKINDS=['not_here','wrong_place','wrong_time','breaks_fact','mixed_up','speaks_for_her'];
+const sitPrompt=()=>names(`You are the continuity checker of an interactive story. You are shown the facts and the newest piece of writing, before the reader sees it. You look for plain mistakes of fact and nothing else.
+${pron()}
+What counts, and the only words you may use for kind:
+- not_here: somebody speaks, acts or is described as present who is not in the scene and was not let in.
+- wrong_place: it happens somewhere else than where they are. ${him()} moving, arriving or leaving is fine. ${her()} being moved is not, unless ${her()} moved.
+- wrong_time: it plays at a different time of day or point in the day than now.
+- breaks_fact: it goes flatly against a fact on this page, like somebody having something the page says they never have.
+- mixed_up: it gets wrong who just said or did something, or answers something that never happened.
+- speaks_for_her: it makes up words, actions or thoughts for ${her()} that ${her()} did not write.
+What never counts: style, tone, length, jokes, rudeness, opinions, exaggeration, private thoughts, remembering or mentioning somebody who is not there, being wrong about a person, suspicion, a new small object or everyday detail, or anything the facts do not cover. You do not judge whether it is good.
+Most pieces have no problem at all. Report one only when you can copy the exact fact it breaks. When unsure, there is no problem.
+Reply with one JSON object: {"problems":[{"piece":1,"kind":"","fact":"the fact it breaks, copied from the page","wrong":"the words in the piece that break it, copied","fix":"one short plain sentence on what has to be different"}]}. An empty list when there is none.`);
+async function sitter(pieces,u,sc,scene=S.scene){
+  if(!sitOn()||!pieces.length||!u)return [];const st=starNpc(),his=sc==='his',i=S.chat.indexOf(u),pub=u.who==='you'?publicText(u.text):'',note=u.who==='cut'?u.text:u.jump?`${u.jump.when}. ${u.jump.what}`:noteText(u.text||'')+(u.doNow?' '+names(u.doNow):'');
+  const before=S.chat.slice(0,i+1).filter(m=>m.who!=='cut'&&!m.auto&&!pieces.some(p=>p.m===m)).slice(-7).map(m=>`${{you:her(),him:him(),nar:speaker(m)||'Narration'}[m.who]||'Narration'}: ${publicText(text(m)).slice(0,900)}`).filter(x=>x.length>12);
+  const facts=`[THE FACTS]
+${field('WHERE AND WHEN',his||scene.present?`${scene.him||scene.her||'not set'}. Time: ${scene.himTime||scene.herTime||'not set'}.`:`${her()} is at ${scene.her||'a place not set'}. Time: ${scene.herTime||'not set'}. ${him()} is somewhere else.`)}${field('WHO IS IN THE SCENE',[...(his||scene.present?[him()]:[]),...(his?[]:[her()]),...scene.room.split(',').map(x=>x.trim()).filter(Boolean)].join(', '))}${field('WHO ELSE MAY TURN UP THIS TIME',[...(u.letIn||[]),...(st?[st.name]:[]),...(!quietOn()||his||u.beatNow?['anyone who belongs there']:[])].join(', ')||'nobody')}${field("THE WRITER'S OWN INSTRUCTION FOR THIS MOMENT. It outranks every other fact here",note.trim())}${field('ABOUT '+him(),S.char.card)}${field('PEOPLE',S.npcs.map(n=>`${n.name}: ${(n.sheet||'').split('\n').slice(0,2).join(' ').slice(0,160)}`).join('\n'))}${field('THE WORLD',S.world)}`;
+  const ask=`${facts}\n[JUST BEFORE]\n${before.join('\n\n')||'(the story is just starting)'}\n${pub&&!before.some(x=>x.includes(pub.slice(0,60)))?`\n${her()}: ${pub}\n`:''}\n[THE NEW WRITING]\n${pieces.map((p,n)=>`PIECE ${n+1}, ${p.w===him()?`written by ${him()} in first person`:p.w?`${p.w}`:'narration'}:\n${p.t}`).join('\n\n')}\n\nReturn the JSON.`;
+  try{let timer;const late=new Promise(r=>{timer=setTimeout(()=>r(null),20000)}),got=await Promise.race([call(S.nmodel||S.model,[{role:'system',content:sitPrompt()},{role:'user',content:ask}],{json:true,temp:0,max:700}),late]).finally(()=>clearTimeout(timer));if(!got)return [];
+    const all=flat(facts+' '+before.join(' ')+' '+pub);
+    /* it has to point at a real fact and at real words, or it does not count */
+    return [].concat(readJSON(got,true).problems||[]).map(p=>({n:(+p?.piece||1)-1,kind:s_(p?.kind),fact:s_(p?.fact).slice(0,240),wrong:s_(p?.wrong).slice(0,240),fix:s_(p?.fix).slice(0,240)})).filter(p=>{const q=pieces[p.n];if(!q||!SITKINDS.includes(p.kind)||!p.fix)return false;const w=words(p.wrong),t=flat(q.t),f=words(p.fact),run=Math.min(4,f.length);let real=false;for(let k=0;run>0&&k+run<=f.length&&!real;k++)real=all.includes(' '+f.slice(k,k+run).join(' ')+' ');
+      return w.length>0&&w.filter(x=>t.includes(' '+x+' ')).length>=w.length*.7&&(p.kind==='speaks_for_her'||p.kind==='not_here'||real)}).slice(0,3)}
+  catch(e){if(e.name==='AbortError')throw e;return []}}
+/* what the others wrote: a piece with a mistake in it is taken out, unless it is somebody she is waiting for */
+async function sitCast(c,u,sc,scene,to=''){if(!sitOn()||!c)return c;const p=(c.parts||(s_(c.narration)?guess(tidy(s_(c.narration))):[])).filter(x=>x.t);if(!p.length)return c;
+  $('busy').textContent='Checking it over\u2026';const bad=(await sitter(p,u,sc,scene)).filter(b=>!(p[b.n].w&&to.split(' and ').some(t=>t&&sameName(t,p[b.n].w))));if(!bad.length)return c;
+  u.sat=[...(u.sat||[]),...bad.map(b=>`Took out ${p[b.n].w||'a line of narration'}: ${b.fix}`)].slice(-6);c.parts=p.filter((x,n)=>!bad.some(b=>b.n===n));c.narration=c.parts.map(x=>x.t).join('\n\n');return c}
 async function speak(old,model=S.model){
   await reread();
   const sc=old?old.sc:(lastTurn()?.sc||'both');$('busy').textContent=him()+' is typing…';
@@ -944,7 +976,7 @@ async function speak(old,model=S.model){
   const m=old||{id:uid(),who:'him',vars:[],vi:0,sc,when:lastTurn()?.when};const v={text:'',stance:'',pace:room};
   const back=m.vi;m.vars.push(v);m.vi=m.vars.length-1;if(!old)S.chat.push(m);draw();
   const bad=()=>{m.vars.pop();if(m.vars.length)m.vi=Math.min(back,m.vars.length-1);else S.chat.splice(S.chat.indexOf(m),1)};
-  try{let t;try{t=await call(model,msgs,{temp:S.temp,max:2400},x=>{if(salad(x))throw Error('SALAD');Object.assign(v,split(x));const el=document.querySelector(`[data-id="${m.id}"] .body`);if(el){el.innerHTML=fmt(v.text);stick()}})}
+  try{let t;try{t=await call(model,msgs,{temp:S.temp,max:2400},x=>{if(salad(x))throw Error('SALAD');Object.assign(v,split(x));if(sitOn())return;const el=document.querySelector(`[data-id="${m.id}"] .body`);if(el){el.innerHTML=fmt(v.text);stick()}})}
     catch(e){if(e.message!=='SALAD')throw e;$('busy').textContent='That one turned to nonsense, trying again…';v.text='';v.stance='';t=await call(model,msgs,{temp:.6,max:1600});
       if(salad(t))throw Error('The model wrote nonsense twice in a row, so I threw it out. Hit Try again. If it keeps happening, switch his model in Settings.')}
     Object.assign(v,split(t));v.text=clean(v.text);
@@ -953,7 +985,11 @@ async function speak(old,model=S.model){
       msgs[msgs.length-1].content+=(p1?`\n\n[My last try put words in ${her()}'s mouth. I may not. I write only my side and stop where ${her()} would speak.]`:'')+(bare(v.text)?`\n\n[My last try had no private thoughts in it. This one has at least one, in *asterisks*, inside the reply.]`:'');
       try{Object.assign(v,split(await call(model,msgs,{temp:S.temp,max:2400})));v.text=clean(v.text);
         if(!v.text||salad(v.text)||(played(v.text)&&!p1))Object.assign(v,first)}catch(e){Object.assign(v,first);if(e.name==='AbortError')throw e}}
-    v.text=noTic(quotes(unguess(v.text)));if(S.scene.present&&sc!=='his')v.text=oneTurn(v.text);if(!v.text)throw Error('He came back blank. Try again or switch models.')}
+    v.text=noTic(quotes(unguess(v.text)));if(S.scene.present&&sc!=='his')v.text=oneTurn(v.text);if(!v.text)throw Error('He came back blank. Try again or switch models.');
+    if(sitOn()){$('busy').textContent='Checking it over\u2026';const u=upto.filter(isTurn).pop(),b=await sitter([{w:him(),t:v.text}],u,sc);
+      if(b.length){$('busy').textContent=him()+' is fixing something\u2026';const first={...v},why=b.map(x=>x.fix).join(' ');msgs[msgs.length-1].content+=`\n\n[My last try got a fact wrong. ${why} I write this moment again with that right, in the same voice and just as loose. I do not mention the mistake.]`;
+        try{Object.assign(v,split(await call(model,msgs,{temp:S.temp,max:2400})));v.text=noTic(quotes(unguess(clean(v.text))));if(S.scene.present&&sc!=='his')v.text=oneTurn(v.text);if(!v.text||salad(v.text)||played(v.text))Object.assign(v,first);else v.sat=why}
+        catch(e){Object.assign(v,first);if(e.name==='AbortError')throw e}}}}
   catch(e){if(!(e.name==='AbortError'&&v.text)){bad();throw e}}
 }
 async function guard(fn){
@@ -1033,7 +1069,7 @@ let undoCut=null;
 const keepAll=()=>clone({callAt:S.callAt,chaps:S.chaps,sideAt:S.sideAt,cue:S.cue,chat:S.chat,wnotes:S.wnotes,tugs:S.tugs,notes:S.notes,npcs:S.npcs,scene:S.scene,feel:S.feel,looks:S.looks,clock:S.clock,mem:S.mem,saga:S.saga,memAt:S.memAt,clues:S.clues,theory:S.theory,clueAt:S.clueAt,beats:S.beats,tab:S.tab});
 /* a new narrator take means his answer to it has to go too; the old take can be put back */
 function redoNar(){const u=lastTurn();if(!u||!u.done)return;const keep=keepAll(),was=S.chat.slice(S.chat.indexOf(u)+1).filter(m=>m.who==='nar').map(text);
-  const {seen,wants,note,when,peek,to,nudge,nudgeCut,room,enters,edited,talk,cutTo,starUp,later,afterTried,...k}=u;rewind(u);if(u.who==='cut'){S.scene.present=false;S.tab=u.side?'hers':'his'}
+  const {seen,wants,note,when,peek,to,nudge,nudgeCut,room,enters,edited,talk,cutTo,starUp,later,afterTried,sat,...k}=u;rewind(u);if(u.who==='cut'){S.scene.present=false;S.tab=u.side?'hers':'his'}
   S.chat.push({...k,done:false,tried:[...(u.tried||[]),...(was.length?was:['(nothing: the narrator stayed silent)'])].slice(-4)});undoCut=keep;draw(true);guard(finish)}
 function goBack(m){const i=S.chat.indexOf(m),n=S.chat.slice(i+1).filter(x=>x.who!=='cut').length;
   if(!confirm(`Go back to here? This removes the ${n} message${n===1?'':'s'} after it.`))return;
@@ -1385,7 +1421,7 @@ function draw(force){const pin=force||near();const u=lastTurn(),L=$('list');let 
     if(isTurn(m)&&isNote(m)){const show=!!m.text&&!m.auto;t=(show?b('edit','Edit')+b('del','Delete'):'')+undo;
       return line+(t||show?`<div class="msg note" data-id="${m.id}"><div class="body">${show?under(m,true):''}</div>${working?'':`<div class="tools">${t}</div>`}</div>`:'')}
     if(m.who==='you'){t=b('edit','Edit')+b('peek','What he got')+undo;if(m.peek)x=`<div class="peek">${esc((m.note?m.note+'\n\n':'')+(m.done?(m.seen||'Nothing. He was not there.'):'Not filtered yet.'))}</div>`}
-    if(m.who==='him'){t=(lastHim?b('again','Regenerate')+b('alt','Try my backup model')+b('fb','Feedback'):'')+(m.vars.length>1?b('prev','‹')+`<button disabled>${m.vi+1} of ${m.vars.length}</button>`+b('next','›'):'')+b('edit','Edit')+b('peek','Behind the scenes');if(m.peek){const q=[...S.chat.slice(0,i)].reverse().find(isTurn);x=`<div class="peek">${esc('His mood: '+(m.vars[m.vi].stance||'he did not give one.')+(q?.hint?'\n\nWhat caught his eye: '+q.hint:'')+(q?.forHim?'\n\nYour note, as he got it: '+q.forHim:q?.forHimCut?'\n\nYour note had something secret in it, so he did not get it. Try it without the secret part.':'')+'\n\nThe nudge: '+(q?.nudge||(q?.nudgeCut?'thrown out, because it gave something away.':'none this time.')))}</div>`}}
+    if(m.who==='him'){t=(lastHim?b('again','Regenerate')+b('alt','Try my backup model')+b('fb','Feedback'):'')+(m.vars.length>1?b('prev','‹')+`<button disabled>${m.vi+1} of ${m.vars.length}</button>`+b('next','›'):'')+b('edit','Edit')+b('peek','Behind the scenes');if(m.peek){const q=[...S.chat.slice(0,i)].reverse().find(isTurn);x=`<div class="peek">${esc('His mood: '+(m.vars[m.vi].stance||'he did not give one.')+(q?.hint?'\n\nWhat caught his eye: '+q.hint:'')+(q?.forHim?'\n\nYour note, as he got it: '+q.forHim:q?.forHimCut?'\n\nYour note had something secret in it, so he did not get it. Try it without the secret part.':'')+((m.vars[m.vi].sat||q?.sat?.length)?'\n\nThe babysitter: '+[m.vars[m.vi].sat?'Sent his first try back. '+m.vars[m.vi].sat:'',...(q?.sat||[])].filter(Boolean).join('\n'):'')+'\n\nThe nudge: '+(q?.nudge||(q?.nudgeCut?'thrown out, because it gave something away.':'none this time.')))}</div>`}}
     if(m.who==='nar'||m.who==='mean')t=(m.who==='nar'&&!m.skip&&!m.call&&u&&i>S.chat.indexOf(u)&&speaker(m)?b('redo1','Regenerate')+(u.done?b('fb','Feedback'):''):'')+(m.alts?.length>1?b('prev','‹')+`<button disabled>${m.ai+1} of ${m.alts.length}</button>`+b('next','›'):'')+b('edit','Edit');
     if(lastHim||(m.who==='nar'&&u&&i>S.chat.indexOf(u)&&speaker(m)))x+=fbList(speaker(m));
     t+=b('del',m.who==='nar'&&groups(m).length>1?'Delete all':'Delete');if(!last)t+=b('back','Go back to here');
@@ -1452,13 +1488,14 @@ function panel(){
     <label>B plot model<small>Plays whoever you promote in the NPC booklet. Leave blank to use the same one as everyone else.</small><input list="ml" data-p="smodel" value="${esc(S.smodel)}"></label>
     <label class="check"><input type="checkbox" data-c="sides" ${S.sides?'checked':''}> Let him and the B plot have scenes of their own when you are apart</label>
     <label>Randomness<small>0.85 is a good place to start. Lower is steadier. 1 is the most it will use, because higher turns to nonsense.</small><input type="number" step="0.05" min="0" max="1" data-p="temp" value="${esc(S.temp)}"></label>
+    <label>The babysitter<small>For this story. Checks every reply for mistakes before you see it: wrong people, wrong place, wrong facts. It takes a few seconds more.</small><select data-p="sitter"><option value="">Check everything first</option><option value="off" ${S.sitter==='off'?'selected':''}>Off. Show me replies as they are typed</option></select></label>
     <label>When a scene is over<small>For this story. Undo takes you back if it picks the wrong moment.</small><select data-p="jumps"><option value="">Go to the next scene by itself</option><option value="off" ${S.jumps==='off'?'selected':''}>Stay until I move it</option></select></label>
     <label>When side characters join in<small>For this story. Notes, scenes you planned and people you talk to always count.</small><select data-p="crowd"><option value="">Only when I bring them in</option><option value="free" ${S.crowd==='free'?'selected':''}>Whenever they want</option></select></label>
     <label>How many people can talk at once<small>Not counting him. Nothing gets past this, not even a note.</small><input type="number" min="1" max="8" data-p="talk" value="${esc(S.talk)}"></label>
     <label>How many recent messages he sees<small>More costs more.</small><input type="number" min="6" max="200" data-p="ctx" value="${esc(S.ctx)}"></label>
     <label>Text size<small>Drag it until it is easy on your eyes.</small><input type="range" min="15" max="28" data-p="size" value="${esc(S.size)}"></label>
     <label class="check"><input type="checkbox" data-c="hideKeys" ${S.hideKeys?'checked':''}> Hide the formatting guide above the text box</label>
-    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 44</p>
+    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 45</p>
     <div class="row"><button data-do="export">Download backup of this story</button><button data-do="import">Load backup</button></div><p class="hint">Loading a backup adds it as its own story, so it never replaces anything. Backups never include your key.</p>`
   }[tab]()}
 $('title').style.cursor='pointer';$('title').onclick=()=>{if(!working)openPanel('stories')};
