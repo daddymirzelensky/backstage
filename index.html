@@ -674,7 +674,7 @@ function panel(){
     <label>Randomness<small>Lower is steadier. 1 is the most it will use.</small><input type="number" step="0.05" min="0" max="1" data-p="temp" value="${esc(S.temp)}"></label>
     <label>Text size<input type="range" min="15" max="28" data-p="size" value="${esc(S.size)}"></label>
     <label class="check"><input type="checkbox" data-c="hideKeys" ${S.hideKeys?'checked':''}> Hide the formatting guide above the text box</label>
-    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 59<br><a href="old/" style="color:inherit">Open the old version</a></p>
+    <p class="hint">Spent through this page: $${S.spent.toFixed(4)}<br>Backstage version 60<br><a href="old/" style="color:inherit">Open the old version</a></p>
     <div class="row"><button data-do="export">Download backup of this story</button><button data-do="import">Load backup</button></div><p class="hint">Loading a backup adds it as its own story. Backups never include your key.</p>`
   }[tab]()}
 $('title').style.cursor='pointer';
@@ -712,19 +712,18 @@ function units(t){const out=[];let a=0,q=false;for(let i=0;i<t.length;i++){const
     if(end||i===t.length-1){out.push(t.slice(a,i+1));a=i+1}}return out}
 const notes=t=>[...String(t||'').matchAll(NOTEX)].map(x=>x[1].trim()).filter(Boolean).join('\n');
 const roomList=()=>S.scene.room.split(',').map(x=>x.trim()).filter(Boolean);
-/* for passages older than the last two, only what happened stays. His old head is in the notebook and in his memory */
 /* the other voice wrote it, and he walks, talks or does something in it: then he was there */
 const inIt=m=>{if(m?.who!=='them')return false;const own=[...new Set([shortName(),...names('{{char}}').match(/[\p{L}-]+/gu)||[],...akas(him())].map(x=>s_(x)).filter(x=>x.length>2))].map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');if(!own)return false;
   return new RegExp(`(?:^|[.!?,\u2026"\u201d]\\s+|\\n)(?:${own})(?:['\u2019]s\\s+\\p{Ll}+\\s+\\p{Ll}+|\\s+(?:\\p{Ll}+ly\\s+)?\\p{Ll}+s)\\b`,'u').test(publicText(text(m)))};
 function view(upto,all){const out=[],add=(role,c)=>{c=String(c||'').trim();if(!c)return;const l=out[out.length-1];if(l&&l.role===role)l.content+='\n\n'+c;else out.push({role,content:c})};
-  const own=upto.filter(m=>m.who==='him'),fresh2=new Set(own.slice(-2));if(!all)add('user','[The story begins.]');
+  if(!all)add('user','[The story begins.]');
   let near=false;for(const m of upto){if(m.who==='them'){near=inIt(m);if(near)add('user',`[${shortName()} was there for this, and he remembers it]\n${publicText(text(m))}`);continue}
     if(m.who==='you'&&near&&!m.seen){const q=(publicText(m.text||'').match(/["\u201c][^"\u201d]+["\u201d]/g)||[]).join(' ');if(q)add('user',`[${her()} said, while he was there] ${q}`)}
     near=false;
     if(m.who==='you'){if(m.seen)add('user',(m.n2?`[${her()}, in ${her()}'s own words. "I" is ${her()}.]\n`:'')+m.seen)}
     else if(m.who==='nar'){if(m.heSaw)add('user','[What happened around him] '+publicText(m.text))}
     else if(m.who==='mean')add('user','[Earlier, on his own] '+m.text);
-    else if(m.who==='him'&&!salad(text(m)))add('assistant',all||fresh2.has(m)?text(m):publicText(text(m)))}
+    else if(m.who==='him'&&!salad(text(m)))add('assistant',text(m))}
   return out}
 const ctxN=()=>Math.max(8,+S.ctx||30);
 /* ---------- the reader: keeps track, writes nothing ---------- */
@@ -777,18 +776,20 @@ ${field('WHO HE IS',c.card)}${field('HOW HE REACTS TO PEOPLE',c.react)}${field('
 ${pron()}
 ${field('WHAT ANYONE CAN SEE ABOUT '+her(),S.you.seen+(S.looks.length?'\nHe has also seen: '+S.looks.join('; '):''))}${field('THE WORLD',S.world)}${field('LINES NOBODY HERE EVER CROSSES. This is who they are, and nobody hints at it either',S.lines)}${field('NICKNAMES. Every name on a line is the same person',S.spell)}${field('WHAT HE REMEMBERS',[...S.mem.filter(m=>m.pin),...S.mem.filter(m=>!m.pin).slice(-40)].map(m=>m.t).join('\n'))}${field('HIS NOTEBOOK. Small things he has caught. He puts these together himself',facts())}${field('WHAT HE THINKS IS GOING ON. He can be wrong',S.theory)}${field('WHERE THE BOOK IS HEADING. For you, not for him. It happens slowly and nobody announces it',S.arc)}${ctx}${S.openAs==='him'?field('HOW HE SOUNDS. The opening of this book. Match this voice, not what happens in it',names(S.opening)):''}
 [HOW YOU WRITE IT]
-IT MAKES SENSE. This comes before everything else on this page. He is in a real conversation. He answers what was just said and done, the way a person would, and when somebody does not follow him he simply says what he meant. He has one thing on his mind in a passage and stays on it, and every line grows out of the one before. Somebody who only heard what he says out loud could follow all of it. No rows of separate clever lines, and no line that is only there to be clever.
-HE IS HIMSELF. His confidence, his work, his habits and his soft spots show in what he does and how he takes things. Nobody explains them.
-HE IS CURIOUS, AND IT GOES ON IN HIS HEAD. This is what the reader comes for. While they talk about something ordinary, he is reacting to ${her()}, wondering about ${her()}, and turning over something from his notebook that still bugs him. He puts what ${her()} gave away together with what he already knows, comes to a conclusion of his own, and does not let it go. Sometimes he asks out loud. Just as often he only thinks it, and it keeps bothering him. He would rather be wrong than stop wondering. ${her()} dodging him, saying no to a question or being short with him does not send him away. How he pushes is on his page, and he pushes with what he does as much as with what he says. He stops when ${her()} is truly upset or scared, or when the player says so in a note.
-HE ONLY KNOWS WHAT HE SAW, HEARD OR WAS TOLD. What the player explains in ((notes)) about what somebody really thinks is for you. He can only catch what shows.
-THIS IS REAL LIFE. Where he is and what his job has him doing right now decide what he can see, hear, say and do. Things take as long as they take, and the people around him have jobs of their own.
-OTHER PEOPLE are in his telling, each with a voice of their own from their page. When people talk, write it out line by line, never summed up. The book is about ${shortName()} and ${her()}: nobody walks in unless they were already there, the player brought them in, or he goes and finds them.
+FIRST CHECK THE SCENE, only for yourself. Where exactly are they, and what time is it? Who is really there? What is everybody holding, wearing, in the middle of? What was just said and done, and what does he know about it? Everything in the passage has to fit that, and has to be something that could really happen to a man with his life and his job.
+
+THEN EVERY PASSAGE HAS THESE THREE THINGS, usually in 150 to 300 words:
+1. HIS HEAD. This is the heart of the book. It is in every single passage, and it is most of it. First, how the thing ${her()} just said or did lands on him, and what he wants. Then the mystery: he holds it up against something he already knows, from his notebook, his memory or weeks ago, and he gets somewhere with it: a guess, a doubt, a new question, more proof for a theory that is wrong. He is nosy, quick and a little obsessed, and he enjoys it. Some of it is straight thoughts in *asterisks*, the rest is plain, and all of it sounds like him.
+2. SOMETHING HE DOES. He moves things along and does not wait to be asked.
+3. ONE THING HE SAYS to ${her()}, at the very end. It answers what ${her()} just said, it is flirty, and it leaves ${her()} no easy way to nod and walk off. Then you stop, so that ${her()} can answer.
+
+A no, a dodge or a short answer keeps the game going. How he pushes is on his page. He stops when ${her()} is truly upset or scared, or when the player says so in a note.
+Out loud he does not say the same thing twice, and he never explains people's own job to them. In his head he can come back to a thing as often as he likes, as long as he gets one step further with it.
+He only knows what he saw, heard or was told. What the player explains in ((notes)) about what somebody really thinks is for you.
+Other people have a voice of their own from their page, and when they talk it is written out line by line. They can go back and forth with him before he turns to ${her()}. Nobody walks in unless they were already there, the player brought them in, or he goes and finds them.
 ${GUARD()}
-TIME BREAKS. ${GAP} Use one when he does the next thing later or somewhere else. When a scene has run out, end it in a few lines, put *** and open the next one at a moment worth having, with the two of them running into each other for an ordinary reason.
-ON THE PAGE: thoughts in *asterisks*, speech in "quotation marks", everything else plain, a blank line between paragraphs. Plain, quick sentences.
-HE SPEAKS TO ${her()} ONCE. First he can think, look and move for as long as the moment deserves. Then he says his one thing to ${her()}, on one subject, in one go, and the passage is over, so that ${her()} can answer it. Other people in the scene can still go back and forth. It is as short as it wants to be.
-WHAT HE HAS SAID IS SAID. He does not bring up a detail, a point or a joke from an earlier passage again. He never explains to people how their own job is done.
-Before you write, picture the room for a moment: what just happened, what he makes of it, what he wants to get out of the next minute. Then write it straight through. Do not go down this page rule by rule, and do not try lines out first.
+${GAP} Use one when time passes. When a scene has run out, end it in a few lines, put *** and open the next one with the two of them running into each other.
+On the page: thoughts in *asterisks*, speech in "quotation marks", everything else plain, a blank line between paragraphs. Plain, quick sentences. Write it straight through, and do not plan it rule by rule.
 ${TONGUE()}
 ${field('WHAT THE PLAYER HAS ASKED FOR. This outranks the rest',S.lessons)}${field('NEVER',c.banned)}
 ${LIMITS}`)};
@@ -815,7 +816,7 @@ ${where}
 ${kind!=='them'&&s.stage?STAGE_()+'\n':''}${kind==='them'?'':`How he feels about ${her()}: ${feelNow()}\n`}${kind==='him'&&u.saw&&!s.present&&!u.leap?`They part here, so this is the last of this scene between them.\n`:''}${kind==='him'&&u.snag?.length&&!old?.plain?`Something in this does not fit, and he catches it: ${u.snag.map(x=>'"'+x.replace(/["\u201c\u201d]/g,'')+'"').join(' and ')}. He makes something of it.\n`:''}${kind==='cut'&&u.text.trim()?`WHAT HAPPENS, from the player: ${names(u.text.trim())}\n`:''}${u.leap?`TIME PASSES, from the player: ${names(u.leap)}\nTell the whole stretch in one long passage, 400 to 700 words. A few quick lines from high up. Then drop into one or two real moments inside it, with talk and thoughts, the way he remembers them. Then back out, and land at the start of the next scene, with him and ${her()} in the same place. ${her()} does nothing the player did not say.\n`:nt?`NOTE FROM THE PLAYER. This outranks everything else here. What it says happens, happens in this passage, told by you in the book's own voice. What it says somebody secretly thinks or does not know is only for you:\n${names(nt)}\n`:!publicText(u.text||'')&&kind!=='cut'?`The player is waiting to see what happens. ${kind==='him'?'He makes the next move, and it is a real one.':'Carry on.'}\n`:''}${f.length?`WHAT WAS WRONG WITH YOUR LAST TRY, from the player. Fix it for real, and write it new:\n${f.map(x=>'- '+x.text.replace(/\s*\n\s*/g,' ')).join('\n')}\n`:''}${last?`YOUR LAST TRY AT THIS PASSAGE. The player sent it back:
 ${last}
 Before you write, look at it honestly next to what came right before it. Did it answer what ${her()} just said and did? Did it drop what was on the table, or wander off to something else? Did he know something he never saw or was told, or did you make up something that did not happen? Does what he says out loud make sense from one line to the next? Does he sound like himself? Find what went wrong and put that right. It is the same moment and the same subject. Write it new, and do not carry its lines or its details over.
-`:''}Write ${kind==='them'?'what they do and say next':'his next passage'}.`}
+`:''}Write ${kind==='them'?'what they do and say next':kind==='cut'||u.leap?'his next passage, with plenty of what goes on in his head':`his next passage: a good look inside his head, something he does, and then the one thing he says to ${her()}. If the last passages were short or had no thoughts in them, do not copy that`}.`}
 const kindOf=(u,old)=>old?(old.who==='them'?'them':old.sc==='his'?'cut':'him'):u.who==='cut'?'cut':u.leap||u.saw!==false?'him':'them';
 function theirView(upto){const l=upto.filter(m=>(m.sc||'both')!=='his'&&['you','them','him','nar'].includes(m.who)).slice(-14);const out=[];for(const m of l){const t=publicText(text(m)),r=m.who==='you'?'user':'assistant',c=m.who==='you'?t&&`[${her()}. "I" is ${her()}.]\n${t}`:m.who==='them'?t:t&&`[Earlier, while ${shortName()} was there]\n${t}`;if(!c)continue;const p=out[out.length-1];if(p&&p.role===r)p.content+='\n\n'+c;else out.push({role:r,content:c})}while(out[0]?.role==='assistant')out[0].role='user';return out}
 async function compose(u,old,o={}){const kind=kindOf(u,old),model=o.model||(kind==='them'?S.cmodel||S.model:S.model),upto=old?S.chat.slice(0,S.chat.indexOf(old)):S.chat,them=kind==='them';
@@ -885,6 +886,13 @@ $('pg').onclick=e=>{const {do:a,i}=e.target.dataset;if(!a)return;
   if(a==='export'){const d=clone(S);d.key='';const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));l.download=slotName().replace(/[^\w-]+/g,'_')+'_backup.json';l.click();return}
   if(a==='import'){$('file').click();return}
   save();panel()};
+/* a newer version is out: fetch it past the phone's saved copy and load it. Never in the middle of anything */
+const VERSION=60;
+async function freshen(){if(!/^http/.test(location.protocol)||working||$('box').value.trim()||$('panel').classList.contains('open'))return;
+  try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),n=+(t.match(/Backstage version (\d+)/)||[])[1];if(!(n>VERSION)||working||$('box').value.trim())return;
+    if(sessionStorage.getItem('backstage-fresh')===String(n))return;sessionStorage.setItem('backstage-fresh',String(n));await fetch(location.pathname,{cache:'reload'});save();location.reload()}catch(e){}}
+setTimeout(freshen,1500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(freshen,800)});
 draw(true);
 if(loadFailed)fail('Your saved story could not be opened, so nothing is being saved over it. Your other stories are fine. Open the Stories tab, or tell Claude.');
 loadModels();
